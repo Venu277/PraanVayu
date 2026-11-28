@@ -53,7 +53,8 @@ function updateCityStat(cityId, data) {
   }
 
   if (metaEl && data.dominant_pollutant) {
-    const pmVal = data.pollutants?.pm2_5 ? `PM2.5: ${Math.round(data.pollutants.pm2_5)} µg/m³` : `Dominant: ${data.dominant_pollutant}`;
+    const rawPm = data.pollutants?.pm25 !== undefined ? data.pollutants.pm25 : data.pollutants?.pm2_5;
+    const pmVal = rawPm !== undefined ? `PM2.5: ${Math.round(rawPm)} µg/m³` : `Dominant: ${data.dominant_pollutant}`;
     metaEl.textContent = `${pmVal} • CPCB NAQI`;
   }
 }

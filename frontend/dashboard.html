@@ -4,34 +4,255 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PraanVayu Dashboard — Personalized Protection Plan</title>
+  <meta name="description" content="Configure your household profile, analyze live Indian CPCB air quality, and generate deterministic safety plans.">
+
+  <!-- CSS Stylesheets -->
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/dashboard.css">
+
+  <!-- Scripts -->
   <script src="js/icons.js" defer></script>
+  <script type="module" src="js/dashboard.js"></script>
 </head>
 <body>
-  <div class="dashboard-header">
-    <div class="container" style="display: flex; align-items: center; justify-content: space-between; height: 64px;">
+
+  <!-- ======================================================================
+       1. MINIMAL TOP BAR
+       ====================================================================== -->
+  <header class="dashboard-header">
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between; height: 60px;">
       <a href="/" class="nav-logo">
         <div class="logo-mark">
           <span data-icon="wind"></span>
         </div>
         <span>PraanVayu</span>
       </a>
-      <div id="dash-live-chip" class="badge badge-subtle">
-        <span class="live-dot"></span>
-        <span>Select City for Live AQI</span>
+
+      <!-- Compact Live AQI Chip -->
+      <div id="dash-live-chip" class="badge badge-subtle" style="gap: 8px; padding: 6px 14px;">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="dash-chip-city">Select City</span>
+        <span id="dash-chip-aqi" style="font-weight: 700; color: var(--text-primary);">--</span>
       </div>
     </div>
+  </header>
+
+  <!-- ======================================================================
+       2. CENTERED INPUT PANEL
+       ====================================================================== -->
+  <main class="container-narrow" style="padding-top: 40px; padding-bottom: 80px;">
+    
+    <div id="plan-input-card" class="card card-raised">
+      <div style="margin-bottom: 24px;">
+        <div class="eyebrow">Household Profile</div>
+        <h1 class="h3 two-tone-title" style="margin-top: 6px;">
+          Configure Your <span class="serif-accent">Household</span>
+        </h1>
+        <p class="text-sm" style="margin-top: 6px;">
+          Ground your plan in live local atmospheric readings and your family's exact health demographics.
+        </p>
+      </div>
+
+      <form id="plan-form" onsubmit="return false;">
+
+        <!-- ------------------------------------------------------------------
+             Section 1: City Selection & Live Readout
+             ------------------------------------------------------------------ -->
+        <div class="form-group" style="margin-bottom: 24px;">
+          <label class="form-label" for="city-select">
+            <span>1. City Location</span>
+            <span class="sub">16 Indian Cities (Open-Meteo)</span>
+          </label>
+          <select id="city-select" class="select" required aria-label="Select City">
+            <option value="" disabled selected>Loading cities...</option>
+          </select>
+        </div>
+
+        <!-- Compact Live AQI Readout Box -->
+        <div id="city-aqi-readout" class="card card-subtle" style="display: none; margin-bottom: 28px; padding: 18px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="readout-city-name" style="font-size: 15px; font-weight: 600; color: var(--text-primary);">--</span>
+                <span id="readout-aqi-badge" class="badge badge-subtle">--</span>
+                <span id="readout-stale-badge" class="badge badge-amber" style="display: none;">Stale Data</span>
+              </div>
+              <div id="readout-pollutants" style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">
+                PM2.5: -- • PM10: --
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 28px; font-weight: 700; color: var(--text-primary); line-height: 1;">
+                <span id="readout-aqi-value">--</span>
+              </div>
+              <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">
+                CPCB NAQI
+              </div>
+            </div>
+          </div>
+          <div id="readout-clean-window" style="font-size: 12px; color: var(--accent-amber); margin-top: 10px; display: flex; align-items: center; gap: 6px;">
+            <span data-icon="clock"></span>
+            <span id="readout-clean-window-text">Checking upcoming forecast windows...</span>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------------
+             Section 2: Household Members
+             ------------------------------------------------------------------ -->
+        <div style="margin-bottom: 32px; border-top: 1px solid var(--border-subtle); padding-top: 24px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div class="form-label" style="margin-bottom: 2px;">2. Household Members</div>
+              <div style="font-size: 12px; color: var(--text-muted);">
+                Four canonical bands (Child 0-12, Teen 13-18, Adult 19-64, Elder 65+). Max 12 members.
+              </div>
+            </div>
+            <button type="button" id="add-member-btn" class="btn btn-secondary btn-sm">
+              <span data-icon="plus"></span>
+              Add Member
+            </button>
+          </div>
+
+          <!-- Members Container populated by members.js -->
+          <div id="members-list-container">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Household Validation Message -->
+          <div id="household-validation-msg" class="badge badge-aqi-severe" style="display: none; margin-top: 8px; width: 100%; justify-content: center; padding: 8px;"></div>
+        </div>
+
+        <!-- ------------------------------------------------------------------
+             Section 3: Lifestyle & Home Environment
+             ------------------------------------------------------------------ -->
+        <div style="margin-bottom: 32px; border-top: 1px solid var(--border-subtle); padding-top: 24px;">
+          <div class="form-label" style="margin-bottom: 14px;">3. Home & Lifestyle Factors</div>
+
+          <!-- Home Type Segmented Control -->
+          <div class="form-group">
+            <label class="form-label">Home Structure</label>
+            <div id="lifestyle-home-type" class="segmented-control wrap-mobile">
+              <button type="button" class="segmented-item active accent" data-value="apartment">Apartment</button>
+              <button type="button" class="segmented-item" data-value="independent_house">Independent House</button>
+              <button type="button" class="segmented-item" data-value="informal_settlement">Informal Settlement</button>
+            </div>
+          </div>
+
+          <!-- Cooking Fuel Segmented Control -->
+          <div class="form-group">
+            <label class="form-label">Cooking Fuel</label>
+            <div id="lifestyle-cooking-fuel" class="segmented-control wrap-mobile">
+              <button type="button" class="segmented-item active accent" data-value="lpg">LPG Gas</button>
+              <button type="button" class="segmented-item" data-value="induction">Electric / Induction</button>
+              <button type="button" class="segmented-item" data-value="biomass">Biomass / Chulha</button>
+              <button type="button" class="segmented-item" data-value="other">Other</button>
+            </div>
+          </div>
+
+          <!-- Primary Commute Mode -->
+          <div class="form-group">
+            <label class="form-label">Primary Commute Mode</label>
+            <div id="lifestyle-commute-mode" class="segmented-control wrap-mobile">
+              <button type="button" class="segmented-item active accent" data-value="metro">Metro</button>
+              <button type="button" class="segmented-item" data-value="bus">Bus</button>
+              <button type="button" class="segmented-item" data-value="car">Car (AC)</button>
+              <button type="button" class="segmented-item" data-value="two_wheeler">Two-Wheeler</button>
+              <button type="button" class="segmented-item" data-value="walk">Walk / Cycle</button>
+              <button type="button" class="segmented-item" data-value="wfh">Work from Home</button>
+            </div>
+          </div>
+
+          <!-- Commute Distance -->
+          <div class="form-group" style="max-width: 280px;">
+            <label class="form-label" for="commute-km">
+              <span>One-way Commute Distance</span>
+              <span class="sub">km</span>
+            </label>
+            <input type="number" id="commute-km" class="input" min="0" max="150" step="0.5" value="5.0">
+          </div>
+
+          <!-- Lifestyle Toggles -->
+          <div style="margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
+            <div class="toggle-wrapper" style="background: var(--bg-surface-subtle); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+              <span class="toggle-label" style="font-size: 13px;">Owns HEPA Air Purifier</span>
+              <label class="toggle">
+                <input type="checkbox" id="owns-purifier-toggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-wrapper" style="background: var(--bg-surface-subtle); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+              <span class="toggle-label" style="font-size: 13px;">Owns N95 / FFP2 Masks</span>
+              <label class="toggle">
+                <input type="checkbox" id="owns-masks-toggle" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-wrapper" style="background: var(--bg-surface-subtle); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+              <span class="toggle-label" style="font-size: 13px;">Work From Home Today</span>
+              <label class="toggle">
+                <input type="checkbox" id="wfh-toggle">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Language Preference -->
+          <div class="form-group" style="margin-top: 18px; max-width: 240px;">
+            <label class="form-label" for="plan-language">Language</label>
+            <select id="plan-language" class="select">
+              <option value="en" selected>English</option>
+              <option value="hi">हिंदी (Hindi)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------------------------
+             Section 4: Generate Plan Action & Loading State
+             ------------------------------------------------------------------ -->
+        <div style="margin-top: 28px;">
+          <button type="button" id="btn-generate-plan" class="btn btn-accent btn-lg" style="width: 100%;">
+            <span data-icon="sparkles"></span>
+            <span>Generate Personalized Protection Plan</span>
+          </button>
+
+          <!-- Loading Progress Container -->
+          <div id="plan-loading-state" class="card card-subtle" style="display: none; margin-top: 16px; padding: 20px; text-align: center;">
+            <div class="progress-bar">
+              <div id="plan-progress-fill" class="progress-fill" style="width: 25%;"></div>
+            </div>
+            <div id="plan-loading-text" style="font-size: 14px; font-weight: 500; color: var(--accent-amber); margin-top: 12px;">
+              Reading live air data...
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+              Grounding recommendations with official CPCB standards and physical inhalation dosimetry.
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- ======================================================================
+         RESULTS SECTION (Populated in Step 5)
+         ====================================================================== -->
+    <section id="plan-results-section" style="display: none; margin-top: 48px;">
+      <!-- Step 5 bento grid results will be rendered here -->
+    </section>
+
+  </main>
+
+  <!-- ======================================================================
+       FLOATING CHATBOT TRIGGER BUTTON (Step 6)
+       ====================================================================== -->
+  <div id="chatbot-container">
+    <button id="chat-floating-btn" class="btn btn-accent btn-circle-lg" aria-label="Open Air Quality Assistant Chat" style="position: fixed; bottom: 24px; right: 24px; z-index: 100; box-shadow: var(--shadow-amber-btn), var(--shadow-raised);">
+      <span data-icon="messageSquare"></span>
+    </button>
   </div>
 
-  <main class="container-narrow" style="padding-top: 40px; padding-bottom: 80px;">
-    <!-- Dashboard panel placeholder for Step 4 -->
-    <div id="plan-input-card" class="card card-raised">
-      <h1 class="h3 two-tone-title">Plan Your <span class="serif-accent">Household</span> Safety</h1>
-      <p class="text-sm" style="margin-top: 8px;">Select your city and customize your household demographics.</p>
-    </div>
-  </main>
 </body>
 </html>

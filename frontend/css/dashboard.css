@@ -10,3 +10,15 @@
   top: 0;
   z-index: 50;
 }
+
+@media (max-width: 480px) {
+  #btn-generate-plan {
+    font-size: 14px;
+    padding: 10px 14px;
+    white-space: normal;
+    height: auto;
+    min-height: 48px;
+    line-height: 1.35;
+    text-align: center;
+  }
+}
