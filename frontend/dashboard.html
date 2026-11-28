@@ -15,6 +15,7 @@
   <!-- Scripts -->
   <script src="js/icons.js" defer></script>
   <script type="module" src="js/dashboard.js"></script>
+  <script type="module" src="js/chat.js"></script>
 </head>
 <body>
 
@@ -246,12 +247,56 @@
   </main>
 
   <!-- ======================================================================
-       FLOATING CHATBOT TRIGGER BUTTON (Step 6)
+       FLOATING CHATBOT WIDGET (Circle to Panel Morph)
        ====================================================================== -->
   <div id="chatbot-container">
-    <button id="chat-floating-btn" class="btn btn-accent btn-circle-lg" aria-label="Open Air Quality Assistant Chat" style="position: fixed; bottom: 24px; right: 24px; z-index: 100; box-shadow: var(--shadow-amber-btn), var(--shadow-raised);">
+    <!-- Circular Floating Button (56px) -->
+    <button id="chat-floating-btn" class="btn btn-accent btn-circle-lg" aria-label="Open Air Quality Assistant Chat">
       <span data-icon="messageSquare"></span>
     </button>
+
+    <!-- Morphing / Expanding Chat Panel -->
+    <aside id="chat-panel" class="chat-panel" aria-label="PraanVayu Chat Assistant" aria-hidden="true">
+      <div class="chat-header">
+        <div>
+          <div class="chat-header-title">
+            <span data-icon="sparkles" style="color: var(--accent-amber);"></span>
+            <span>PraanVayu Assistant</span>
+          </div>
+          <div class="chat-header-status">
+            <span class="live-dot" style="width: 5px; height: 5px;"></span>
+            <span>Grounded in your household plan</span>
+          </div>
+        </div>
+        <button type="button" id="chat-close-btn" class="btn btn-secondary btn-sm btn-circle" aria-label="Close Chat Window">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+
+      <!-- Messages Stream -->
+      <div id="chat-messages-list" class="chat-messages" role="log" aria-live="polite">
+        <!-- Messages rendered by chat.js -->
+      </div>
+
+      <!-- Suggested Question Chips -->
+      <div id="chat-suggested-chips" class="chat-chips-container">
+        <!-- Chips populated from plan.follow_up_questions -->
+      </div>
+
+      <!-- Inset Input Bar -->
+      <div class="chat-input-bar">
+        <input 
+          type="text" 
+          id="chat-input-field" 
+          class="chat-input" 
+          placeholder="Ask a question about today's plan..." 
+          aria-label="Chat input message"
+        >
+        <button type="button" id="chat-send-btn" class="chat-send-btn" aria-label="Send message">
+          <span data-icon="send"></span>
+        </button>
+      </div>
+    </aside>
   </div>
 
 </body>
