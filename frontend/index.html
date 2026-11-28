@@ -3,209 +3,698 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PraanVayu - Urban Air Quality Assistant</title>
-  <link rel="stylesheet" href="/static/styles.css">
+  <title>PraanVayu (प्राणवायु) — GenAI Urban Air Quality Assistant</title>
+  <meta name="description" content="Personalized daily air quality protection plans for Indian families. Grounded in CPCB standards and live atmospheric data.">
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/landing.css">
+
+  <!-- Scripts -->
+  <script src="js/icons.js" defer></script>
+  <script type="module" src="js/motion.js"></script>
+  <script type="module" src="js/landing.js"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <h1>🌬️ PraanVayu</h1>
-        <p>Grounded Urban Air Quality Guidance & Personalized Protection</p>
-      </div>
-      <div id="city-aqi-pill" class="aqi-badge aqi-Moderate hidden">
-        AQI --
-      </div>
-    </header>
 
-    <div class="grid grid-two-cols">
-      <!-- Left Column: Household Configuration Form -->
-      <div>
-        <div class="card">
-          <div class="card-title">
-            <span>Household Profile</span>
-          </div>
-
-          <form id="profile-form">
-            <!-- City Selection -->
-            <div class="form-group">
-              <label for="city-select">City</label>
-              <select id="city-select" required>
-                <option value="">Loading cities...</option>
-              </select>
-            </div>
-
-            <!-- Current AQI Preview Box -->
-            <div id="aqi-preview" class="aqi-summary-box hidden">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                <span id="preview-category-badge" class="aqi-badge">--</span>
-                <span id="preview-pollutants" style="font-size: 0.8rem; color: var(--text-muted);">--</span>
-              </div>
-              <div id="preview-inversion" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">--</div>
-            </div>
-
-            <!-- Household Members Dynamic Section -->
-            <div class="form-group" style="margin-top: 1rem;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <label style="margin-bottom: 0;">Household Members</label>
-                <button type="button" id="add-member-btn" class="btn btn-secondary" style="width: auto; padding: 0.25rem 0.6rem; font-size: 0.8rem;">
-                  + Add Member
-                </button>
-              </div>
-              <div id="members-container">
-                <!-- Member rows injected here by JS -->
-              </div>
-              <div id="member-validation-msg" class="validation-error hidden"></div>
-            </div>
-
-            <!-- Housing & Lifestyle Options -->
-            <div class="form-group">
-              <label for="home-type">Home Type</label>
-              <select id="home-type">
-                <option value="apartment">Apartment / Flat</option>
-                <option value="independent_house">Independent House</option>
-                <option value="informal_settlement">Dense / Informal Settlement</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="cooking-fuel">Primary Cooking Fuel</label>
-              <select id="cooking-fuel">
-                <option value="lpg">LPG Cylinder</option>
-                <option value="induction">Induction / Electric</option>
-                <option value="biomass">Biomass / Chulha</option>
-                <option value="other">Piped Gas / Other</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="commute-mode">Daily Commute Mode</label>
-              <select id="commute-mode">
-                <option value="metro">Metro / Subway</option>
-                <option value="two_wheeler">Two-Wheeler / Motorcycle</option>
-                <option value="bus">Public Bus</option>
-                <option value="car">Car (AC)</option>
-                <option value="walk">Walking</option>
-                <option value="cycle">Cycling</option>
-                <option value="wfh">Work From Home (WFH)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="commute-km">One-way Commute Distance (km)</label>
-              <input type="number" id="commute-km" value="8" min="0" max="100" step="1">
-            </div>
-
-            <div class="form-group" style="display: flex; gap: 1rem; margin-top: 0.5rem;">
-              <label class="checkbox-label">
-                <input type="checkbox" id="owns-purifier" checked>
-                Owns Air Purifier
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="owns-masks" checked>
-                Owns N95 Masks
-              </label>
-            </div>
-
-            <button type="submit" id="get-plan-btn" class="btn" style="margin-top: 1rem;">
-              Get My Personalized Plan
-            </button>
-          </form>
+  <!-- ======================================================================
+       1. STICKY FLOATING NAV
+       ====================================================================== -->
+  <div class="nav-wrapper">
+    <nav class="nav-sticky" aria-label="Main Navigation">
+      <a href="/" class="nav-logo">
+        <div class="logo-mark">
+          <span data-icon="wind"></span>
         </div>
+        <span>PraanVayu</span>
+      </a>
 
-        <!-- Grounded Follow-up Chat Box -->
-        <div class="card">
-          <div class="card-title">
-            <span>Ask PraanVayu</span>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">Grounded Assistant</span>
-          </div>
-          <div id="chat-window" class="chat-window">
-            <div class="chat-bubble chat-bot">
-              Hello! Once your plan is generated, ask me any follow-up questions about outdoor activities, mask fit, or timing.
-            </div>
-          </div>
-          <form id="chat-form" class="chat-input-row">
-            <input type="text" id="chat-input" placeholder="e.g. Can my child play outside at 4 PM?" required disabled>
-            <button type="submit" id="chat-send-btn" class="btn" style="width: auto;" disabled>Send</button>
-          </form>
-        </div>
+      <ul class="nav-links">
+        <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+        <li><a href="#features" class="nav-link">Features</a></li>
+        <li><a href="#comparison" class="nav-link">Why PraanVayu</a></li>
+        <li><a href="#faq" class="nav-link">FAQ</a></li>
+      </ul>
+
+      <div class="nav-cta">
+        <a href="/dashboard" class="btn btn-primary btn-sm">
+          Plan your family safety
+        </a>
+        <button class="nav-mobile-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span data-icon="menu"></span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Mobile Menu Overlay -->
+  <div class="mobile-menu-overlay">
+    <a href="#how-it-works" class="nav-link">How it works</a>
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#comparison" class="nav-link">Why PraanVayu</a>
+    <a href="#faq" class="nav-link">FAQ</a>
+    <a href="/dashboard" class="btn btn-accent" style="margin-top: 8px;">
+      Plan your family safety
+    </a>
+  </div>
+
+  <!-- ======================================================================
+       2. HERO SECTION
+       ====================================================================== -->
+  <header class="hero-section">
+    <div class="hero-content reveal">
+      <div class="hero-badge">
+        <span class="badge badge-amber">
+          <span data-icon="sparkles"></span>
+          CPCB-Grounded GenAI Air Quality Assistant
+        </span>
       </div>
 
-      <!-- Right Column: Results & Plan Display -->
-      <div>
-        <!-- Error Banner -->
-        <div id="error-banner" class="warning-box hidden">
-          <strong>Notice:</strong> <span id="error-message"></span>
+      <h1 class="h1 hero-title two-tone-title">
+        Know your air.<br>
+        <span class="serif-accent">Protect your family.</span>
+      </h1>
+
+      <p class="hero-subhead">
+        Deterministic environmental science meets personalized guidance. Real numbers, strict safety guardrails, and honest daily plans for Indian cities.
+      </p>
+
+      <div class="hero-actions">
+        <a href="/dashboard" class="btn btn-accent btn-lg">
+          Plan your family safety
+          <span data-icon="arrowRight"></span>
+        </a>
+        <a href="#how-it-works" class="btn btn-secondary btn-lg">
+          Explore how it works
+        </a>
+      </div>
+
+      <a href="#live-stats" class="scroll-cue" aria-label="Scroll to discover">
+        <span>Scroll to discover</span>
+        <span class="chevron" data-icon="chevronDown"></span>
+      </a>
+    </div>
+
+    <!-- Atmospheric Dusk Skyline Landscape with Slow Parallax -->
+    <div class="hero-bg-wrapper">
+      <img src="assets/images/hero-dusk.svg" alt="Atmospheric dusk smog skyline over Indian city" class="hero-parallax-img" loading="eager">
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       3. LIVE STATS STRIP
+       ====================================================================== -->
+  <section id="live-stats" class="stats-strip">
+    <div class="container">
+      <div class="stats-grid reveal-stagger">
+        <!-- City 1: Delhi NCR -->
+        <div class="stat-item">
+          <div class="stat-header">
+            <span class="stat-city">
+              <span class="live-dot" aria-hidden="true"></span>
+              Delhi NCR
+            </span>
+            <span id="stat-badge-delhi" class="badge badge-subtle">Loading...</span>
+          </div>
+          <div class="stat-number-row">
+            <span id="stat-aqi-delhi" class="stat-value" data-count="342">--</span>
+            <span class="stat-unit">CPCB AQI</span>
+          </div>
+          <div id="stat-meta-delhi" class="stat-meta">Live Open-Meteo & CPCB NAQI</div>
         </div>
 
-        <!-- Initial Placeholder State -->
-        <div id="empty-state" class="card" style="text-align: center; padding: 3rem 1rem;">
-          <div style="font-size: 3rem; margin-bottom: 1rem;">🌿</div>
-          <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Your Daily Protection Plan</h2>
-          <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 400px; margin: 0 auto;">
-            Select your city and household profile on the left to generate an air quality plan tailored to your family's health and lifestyle.
-          </p>
+        <!-- City 2: Mumbai -->
+        <div class="stat-item">
+          <div class="stat-header">
+            <span class="stat-city">
+              <span class="live-dot" aria-hidden="true"></span>
+              Mumbai
+            </span>
+            <span id="stat-badge-mumbai" class="badge badge-subtle">Loading...</span>
+          </div>
+          <div class="stat-number-row">
+            <span id="stat-aqi-mumbai" class="stat-value" data-count="148">--</span>
+            <span class="stat-unit">CPCB AQI</span>
+          </div>
+          <div id="stat-meta-mumbai" class="stat-meta">Live Open-Meteo & CPCB NAQI</div>
         </div>
 
-        <!-- Plan Results Container -->
-        <div id="plan-results" class="hidden">
-          <!-- Stale Cache Warning -->
-          <div id="stale-banner" class="stale-warning hidden">
-            <span>⚠️ Live sensor data temporarily unavailable. Displaying cached data from <strong id="stale-age">--</strong> mins ago.</span>
+        <!-- City 3: Bengaluru -->
+        <div class="stat-item">
+          <div class="stat-header">
+            <span class="stat-city">
+              <span class="live-dot" aria-hidden="true"></span>
+              Bengaluru
+            </span>
+            <span id="stat-badge-bengaluru" class="badge badge-subtle">Loading...</span>
           </div>
-
-          <!-- Summary & Risk Header -->
-          <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-              <span id="plan-risk-badge" class="aqi-badge">--</span>
-              <span id="plan-aqi-tag" style="font-size: 0.85rem; font-weight: 600;">--</span>
-            </div>
-            <h3 id="plan-risk-headline" style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">--</h3>
-            <p id="plan-summary" style="font-size: 0.9rem; color: #334155;"></p>
+          <div class="stat-number-row">
+            <span id="stat-aqi-bengaluru" class="stat-value" data-count="62">--</span>
+            <span class="stat-unit">CPCB AQI</span>
           </div>
+          <div id="stat-meta-bengaluru" class="stat-meta">Live Open-Meteo & CPCB NAQI</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-          <!-- Day Plan Timeline -->
-          <div class="card">
-            <div class="card-title">Daily Activity Timeline</div>
-            <div id="timeline-container">
-              <!-- Timeline items injected here -->
+  <!-- ======================================================================
+       4. HOW IT WORKS (BENTO TRIAD)
+       ====================================================================== -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow">How It Works</div>
+        <h2 class="h2 two-tone-title">
+          Three steps to <span class="serif-accent">clearer</span> days.
+        </h2>
+        <p>Grounded in physical inhalation dosimetry and official CPCB breakpoints — never guesswork.</p>
+      </div>
+
+      <div class="how-it-works-grid reveal-stagger">
+        <!-- Step 1 -->
+        <div class="card how-card card-interactive">
+          <div>
+            <div class="how-card-step">Step 01</div>
+            <h3 class="h4">Tell us about your household</h3>
+            <p class="text-sm" style="margin-top: 8px;">
+              Specify family age bands, specific vulnerabilities (infants under 5, pregnancy, asthma, COPD), and home lifestyle factors.
+            </p>
+          </div>
+          <div class="how-visual-box">
+            <div class="mini-household">
+              <div class="mini-member-row">
+                <span>Adult 1 (Pregnant)</span>
+                <span class="badge badge-amber">High Risk</span>
+              </div>
+              <div class="mini-member-row">
+                <span>Child 1 (Age 3, Infant)</span>
+                <span class="badge badge-amber">Under 5</span>
+              </div>
+              <div class="mini-member-row">
+                <span>Elder 1 (COPD)</span>
+                <span class="badge badge-aqi-severe">Vulnerable</span>
+              </div>
             </div>
           </div>
+        </div>
 
-          <!-- Indoor Actions -->
-          <div class="card">
-            <div class="card-title">High-Impact Indoor Actions</div>
-            <div id="indoor-actions-container">
-              <!-- Indoor action cards injected here -->
+        <!-- Step 2 -->
+        <div class="card how-card card-interactive">
+          <div>
+            <div class="how-card-step">Step 02</div>
+            <h3 class="h4">We read live air & weather data</h3>
+            <p class="text-sm" style="margin-top: 8px;">
+              We fetch 6 live pollutants, calculate official Indian CPCB sub-indices, and detect planetary boundary layer thermal inversions.
+            </p>
+          </div>
+          <div class="how-visual-box">
+            <div class="mini-aqi-dial">
+              <div>
+                <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Dominant</div>
+                <div style="font-size: 15px; font-weight: 600;">PM2.5 (318 µg/m³)</div>
+                <div style="font-size: 11px; color: var(--accent-amber); margin-top: 4px;">Inversion &lt; 250m</div>
+              </div>
+              <div class="mini-dial-ring">
+                362
+                <span style="font-size: 9px; font-weight: 400; color: var(--text-muted);">NAQI</span>
+              </div>
             </div>
           </div>
+        </div>
 
-          <!-- Sustainable Swaps -->
-          <div class="card">
-            <div class="card-title">Sustainable Daily Swaps</div>
-            <div id="swaps-container">
-              <!-- Swap cards injected here -->
-            </div>
+        <!-- Step 3 -->
+        <div class="card how-card card-interactive">
+          <div>
+            <div class="how-card-step">Step 03</div>
+            <h3 class="h4">Get a plan with the reasons</h3>
+            <p class="text-sm" style="margin-top: 8px;">
+              Receive an hour-by-hour timeline, clean aeration windows, evidence-based indoor actions, and exact inhaled dose reductions.
+            </p>
           </div>
-
-          <!-- Community Actions & Warning Signs -->
-          <div class="card">
-            <div class="card-title">Community Measures & Medical Warnings</div>
-            <div style="margin-bottom: 1rem;">
-              <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">Community & Society Actions</h4>
-              <ul id="community-actions-list" style="padding-left: 1.25rem; font-size: 0.85rem; color: #334155;"></ul>
+          <div class="how-visual-box">
+            <div class="mini-timeline-bar">
+              <div class="mini-time-slot">
+                <span class="mini-slot-badge" style="background: rgba(239, 68, 68, 0.2); color: #EF4444;">07:00</span>
+                <span>Morning Peak • Seal Windows</span>
+              </div>
+              <div class="mini-time-slot">
+                <span class="mini-slot-badge" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">14:30</span>
+                <span>Cleanest Window • Safe Ventilation</span>
+              </div>
+              <div class="mini-time-slot">
+                <span class="mini-slot-badge" style="background: rgba(245, 158, 11, 0.2); color: #F59E0B;">20:00</span>
+                <span>Nocturnal Inversion • HEPA Active</span>
+              </div>
             </div>
-            <div class="warning-box" style="margin-bottom: 0;">
-              <strong>⚠️ Seek Immediate Medical Attention If Experiencing:</strong>
-              <ul id="warning-signs-list"></ul>
-            </div>
-            <div class="disclaimer-box" id="plan-disclaimer"></div>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <script type="module" src="/static/app.js"></script>
+  <!-- ======================================================================
+       5. FEATURES BENTO GRID
+       ====================================================================== -->
+  <section id="features" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow">Features</div>
+        <h2 class="h2 two-tone-title">
+          Built for every <span class="serif-accent">household</span> reality.
+        </h2>
+        <p>Combining deterministic calculation and grounded generative intelligence to give you actionable safety.</p>
+      </div>
+
+      <div class="bento-grid reveal-stagger">
+        <!-- Feature 1: Personal Risk Engine (Col 8) -->
+        <div class="card card-raised col-8 card-interactive">
+          <div class="badge badge-amber">Deterministic Risk Engine</div>
+          <h3 class="feature-card-title">Personal & Household Vulnerability Matrix</h3>
+          <p class="text-sm">
+            Not everyone experiences smog the same way. Our rule-based risk engine analyzes individual age bands and medical profiles to calculate exact personal risk and apply hard, non-negotiable safety guardrails.
+          </p>
+          <div style="display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap;">
+            <span class="chip selected"><span data-icon="shield"></span> Hard Guardrails</span>
+            <span class="chip selected"><span data-icon="users"></span> Age-specific Scoring</span>
+            <span class="chip selected"><span data-icon="heart"></span> Chronic Conditions</span>
+          </div>
+        </div>
+
+        <!-- Feature 2: Clean Window Detection (Col 4) -->
+        <div class="card col-4 card-interactive">
+          <div class="badge badge-subtle">Atmospheric Forecasting</div>
+          <h3 class="feature-card-title">Cleanest Window Finder</h3>
+          <p class="text-sm">
+            Identifies the specific 2-hour window in the next 48 hours when wind speed and solar heating break the inversion layer, allowing safe brief aeration.
+          </p>
+          <div class="card card-subtle" style="margin-top: 16px; padding: 14px;">
+            <div style="font-size: 11px; color: var(--accent-amber); font-weight: 600;">BEST WINDOW TODAY</div>
+            <div style="font-size: 16px; font-weight: 600; margin-top: 2px;">02:00 PM – 04:30 PM</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Est. AQI ~185 (42% lower than morning)</div>
+          </div>
+        </div>
+
+        <!-- Feature 3: Inhaled Dose Comparison (Col 4) -->
+        <div class="card col-4 card-interactive">
+          <div class="badge badge-subtle">What-If Calculator</div>
+          <h3 class="feature-card-title">Inhaled Dose Modeling</h3>
+          <p class="text-sm">
+            Simulate and compare activities. See how shifting an outdoor run from morning to afternoon reduces PM2.5 lung deposition by up to 70%.
+          </p>
+          <div style="margin-top: 16px; font-size: var(--text-xs); color: var(--text-secondary);">
+            Formula: Dose (µg) = Concentration × Ventilation Rate × Duration.
+          </div>
+        </div>
+
+        <!-- Feature 4: Indoor Actions & Impact (Col 8) -->
+        <div class="card card-raised col-8 card-interactive">
+          <div class="badge badge-amber">Evidence-Based Impact Table</div>
+          <h3 class="feature-card-title">Indoor Air Interventions with Real Impact Ranges</h3>
+          <p class="text-sm">
+            Every indoor recommendation comes with an empirical reduction percentage, scientific confidence rating, and cost/effort breakdown. We never recommend untested hacks.
+          </p>
+          <div class="bento-grid" style="margin-top: 20px; gap: 12px;">
+            <div class="col-6 card card-subtle" style="padding: 14px;">
+              <div style="font-size: 12px; font-weight: 600; color: var(--text-primary);">HEPA Air Purifier (CADR-rated)</div>
+              <div style="color: #10B981; font-weight: 700; font-size: 14px; margin-top: 4px;">60% – 85% PM2.5 reduction</div>
+              <div style="font-size: 11px; color: var(--text-muted);">High Confidence • Medium Cost</div>
+            </div>
+            <div class="col-6 card card-subtle" style="padding: 14px;">
+              <div style="font-size: 12px; font-weight: 600; color: var(--text-primary);">N95 / FFP2 Respirator</div>
+              <div style="color: #10B981; font-weight: 700; font-size: 14px; margin-top: 4px;">80% – 95% exposure reduction</div>
+              <div style="font-size: 11px; color: var(--text-muted);">High Confidence • Low Cost</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature 5: Sustainable Swaps (Col 6) -->
+        <div class="card col-6 card-interactive">
+          <div class="badge badge-subtle">Low-Effort Swaps</div>
+          <h3 class="feature-card-title">Sustainable Daily Habit Swaps</h3>
+          <p class="text-sm">
+            Practical lifestyle swaps that reduce personal pollution exposure without disrupting daily routines: wet-mopping instead of sweeping, timing kitchen exhaust, and indoor exercise swaps.
+          </p>
+        </div>
+
+        <!-- Feature 6: Community Advisory (Col 6) -->
+        <div class="card col-6 card-interactive">
+          <div class="badge badge-subtle">Community Action</div>
+          <h3 class="feature-card-title">1-Page Society & RWA Advisory</h3>
+          <p class="text-sm">
+            Generate clean, ready-to-copy notices for your residential welfare association or housing society: stopping outdoor sweeping during inversion peaks, halting diesel gensets, and protecting security guards.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       6. COMPARISON: "GROUNDED, NOT GUESSED"
+       ====================================================================== -->
+  <section id="comparison" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow">Why PraanVayu</div>
+        <h2 class="h2 two-tone-title">
+          Grounded in facts. <span class="serif-accent">Never</span> guessed.
+        </h2>
+        <p>Why generic weather apps and unconstrained AI chatbots fail Indian households during severe smog.</p>
+      </div>
+
+      <div class="comparison-container reveal">
+        <!-- Generic AQI Apps -->
+        <div class="comp-column">
+          <div class="comp-header">
+            <h3 class="h4" style="color: var(--text-secondary);">Generic AQI Apps & Bots</h3>
+            <p class="text-sm" style="margin-top: 4px;">Vague alerts and hallucinated percentages.</p>
+          </div>
+          <ul class="comp-list">
+            <li class="comp-item generic">
+              <span class="comp-icon" style="color: #EF4444;" data-icon="x"></span>
+              <span>Invents arbitrary health statistics and percentages with no scientific backing.</span>
+            </li>
+            <li class="comp-item generic">
+              <span class="comp-icon" style="color: #EF4444;" data-icon="x"></span>
+              <span>Relies on US/EU AQI standards that misclassify Indian winter smog severity.</span>
+            </li>
+            <li class="comp-item generic">
+              <span class="comp-icon" style="color: #EF4444;" data-icon="x"></span>
+              <span>Recommends unproven fixes (burning camphor, indoor plants for PM2.5, paper masks).</span>
+            </li>
+            <li class="comp-item generic">
+              <span class="comp-icon" style="color: #EF4444;" data-icon="x"></span>
+              <span>One-size-fits-all advice that ignores infants, pregnant mothers, and asthmatic elders.</span>
+            </li>
+            <li class="comp-item generic">
+              <span class="comp-icon" style="color: #EF4444;" data-icon="x"></span>
+              <span>Hallucinates exercise safety during Severe (>400) AQI emergencies.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- PraanVayu -->
+        <div class="comp-column praanvayu-col">
+          <div class="comp-header">
+            <div class="badge badge-amber" style="margin-bottom: 8px;">PraanVayu Architecture</div>
+            <h3 class="h4" style="color: var(--text-primary);">PraanVayu</h3>
+            <p class="text-sm" style="margin-top: 4px;">Deterministic numbers, non-negotiable safety guardrails.</p>
+          </div>
+          <ul class="comp-list">
+            <li class="comp-item praanvayu">
+              <span class="comp-icon" style="color: #10B981;" data-icon="check"></span>
+              <span><strong>Separates Facts from Reasoning:</strong> All AQI numbers, doses, and risks are deterministic.</span>
+            </li>
+            <li class="comp-item praanvayu">
+              <span class="comp-icon" style="color: #10B981;" data-icon="check"></span>
+              <span><strong>Official Indian CPCB Standards:</strong> Computes NAQI categories from PM2.5 and PM10 breakpoints.</span>
+            </li>
+            <li class="comp-item praanvayu">
+              <span class="comp-icon" style="color: #10B981;" data-icon="check"></span>
+              <span><strong>Strict Guardrails:</strong> Gemini is prohibited from suggesting outdoor activity during Severe AQI.</span>
+            </li>
+            <li class="comp-item praanvayu">
+              <span class="comp-icon" style="color: #10B981;" data-icon="check"></span>
+              <span><strong>Canonical Household Demographics:</strong> Customizes advice strictly per age band and health status.</span>
+            </li>
+            <li class="comp-item praanvayu">
+              <span class="comp-icon" style="color: #10B981;" data-icon="check"></span>
+              <span><strong>Honest About Weak Fixes:</strong> Explicitly flags interventions that do not stop fine particulates.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       7. "ASK ANYTHING" MARQUEE
+       ====================================================================== -->
+  <section class="section" style="padding-bottom: 32px;">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow">Ask Anything</div>
+        <h2 class="h2 two-tone-title">
+          Questions our assistant <span class="serif-accent">answers</span> daily.
+        </h2>
+        <p>Specific, grounded answers to real situations Indian families face during winter smog.</p>
+      </div>
+    </div>
+
+    <!-- Row 1: Leftward Marquee -->
+    <div class="marquee-wrapper">
+      <div class="marquee-track">
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Can my 4-year-old child play in the society park at 4 PM today?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Does burning camphor or incense improve indoor air during smog?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "When is the cleanest window to aerate my 3rd-floor apartment in Delhi?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Should my 68-year-old asthmatic mother adjust her morning walk time?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Will a cloth mask protect me during my 40-minute scooter commute?"
+        </div>
+        <!-- Duplicate for infinite seamless scroll -->
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Can my 4-year-old child play in the society park at 4 PM today?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Does burning camphor or incense improve indoor air during smog?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "When is the cleanest window to aerate my 3rd-floor apartment in Delhi?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Should my 68-year-old asthmatic mother adjust her morning walk time?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Will a cloth mask protect me during my 40-minute scooter commute?"
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Rightward Reverse Marquee -->
+    <div class="marquee-wrapper">
+      <div class="marquee-track reverse">
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "How many hours should I run my HEPA purifier in a closed bedroom?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Is LPG cooking smoke dangerous when windows are sealed for AQI?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "What is thermal inversion and why does AQI spike after 8 PM?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "How can our RWA protect outdoor guards during nocturnal winter peaks?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "What is the difference between PM2.5 and PM10 for heart patients?"
+        </div>
+        <!-- Duplicate -->
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "How many hours should I run my HEPA purifier in a closed bedroom?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "Is LPG cooking smoke dangerous when windows are sealed for AQI?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "What is thermal inversion and why does AQI spike after 8 PM?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "How can our RWA protect outdoor guards during nocturnal winter peaks?"
+        </div>
+        <div class="marquee-pill">
+          <span data-icon="messageSquare"></span>
+          "What is the difference between PM2.5 and PM10 for heart patients?"
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       8. FAQ ACCORDION
+       ====================================================================== -->
+  <section id="faq" class="section">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow">FAQ</div>
+        <h2 class="h2 two-tone-title">
+          Frequently asked <span class="serif-accent">questions</span>.
+        </h2>
+        <p>Transparency on data sources, privacy safeguards, and medical boundaries.</p>
+      </div>
+
+      <div class="faq-grid reveal">
+        <!-- Q1 -->
+        <div class="faq-item">
+          <button class="faq-trigger" aria-expanded="false">
+            <span>Where does PraanVayu get its air quality data?</span>
+            <span class="faq-icon" data-icon="plus"></span>
+          </button>
+          <div class="faq-content">
+            <p>
+              We fetch hourly atmospheric pollutant readings (PM2.5, PM10, NO2, SO2, CO, O3) and meteorological data from the Open-Meteo Air Quality API. We then calculate official Indian Central Pollution Control Board (CPCB) NAQI sub-indices deterministically using linear interpolation breakpoints stored in our version-controlled database.
+            </p>
+          </div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="faq-item">
+          <button class="faq-trigger" aria-expanded="false">
+            <span>How does PraanVayu protect my family's privacy?</span>
+            <span class="faq-icon" data-icon="plus"></span>
+          </button>
+          <div class="faq-content">
+            <p>
+              Privacy by Design: Coordinates are automatically rounded to 2 decimal places (~1.1 km precision) to prevent pinpointing your home. We do not ask for real names, emails, phone numbers, or exact addresses. All profiles are stored with anonymous UUIDs.
+            </p>
+          </div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="faq-item">
+          <button class="faq-trigger" aria-expanded="false">
+            <span>Is this a substitute for doctor's advice?</span>
+            <span class="faq-icon" data-icon="plus"></span>
+          </button>
+          <div class="faq-content">
+            <p>
+              No. PraanVayu is an environmental protection assistant, not a healthcare provider. Our risk assessments are designed for activity planning and exposure mitigation. Always consult qualified pulmonologists or pediatricians regarding clinical symptoms or prescription medication.
+            </p>
+          </div>
+        </div>
+
+        <!-- Q4 -->
+        <div class="faq-item">
+          <button class="faq-trigger" aria-expanded="false">
+            <span>How does the Cleanest Window feature work?</span>
+            <span class="faq-icon" data-icon="plus"></span>
+          </button>
+          <div class="faq-content">
+            <p>
+              During winter in northern and central India, nocturnal radiative cooling traps smoke beneath a shallow planetary boundary layer (&lt;250m). In the afternoon, solar heating elevates the boundary layer and surface winds disperse particulates. PraanVayu analyzes the 48-hour hourly forecast to find the cleanest window with minimum PM2.5.
+            </p>
+          </div>
+        </div>
+
+        <!-- Q5 -->
+        <div class="faq-item">
+          <button class="faq-trigger" aria-expanded="false">
+            <span>Is PraanVayu free to use?</span>
+            <span class="faq-icon" data-icon="plus"></span>
+          </button>
+          <div class="faq-content">
+            <p>
+              Yes. PraanVayu is an open public-interest project built to assist Indian communities during severe winter smog episodes. It is completely free with no paywalls or advertising.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       9. FINAL CTA & FOOTER
+       ====================================================================== -->
+  <section class="section" style="padding-top: 0;">
+    <div class="container">
+      <div class="cta-banner-card reveal">
+        <img src="assets/images/cta-dusk.svg" alt="Atmospheric dusk twilight landscape" class="cta-banner-bg" loading="lazy">
+        <div class="cta-banner-content">
+          <h2 class="h2 two-tone-title">
+            The smog doesn't wait.<br>
+            <span class="serif-accent">Neither should you.</span>
+          </h2>
+          <p class="hero-subhead" style="margin-top: 16px; margin-bottom: 28px;">
+            Get an honest, grounded protection plan tailored to your household in less than two minutes.
+          </p>
+          <a href="/dashboard" class="btn btn-primary btn-lg">
+            Plan your family safety
+            <span data-icon="arrowRight"></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="nav-logo" style="margin-bottom: 12px;">
+            <div class="logo-mark">
+              <span data-icon="wind"></span>
+            </div>
+            <span>PraanVayu</span>
+          </div>
+          <p class="text-sm">
+            GenAI-powered Urban Air Quality Assistant for Indian cities. Grounded in CPCB standards, empirical dosimetry, and verifiable environmental science.
+          </p>
+        </div>
+
+        <div class="footer-links-group">
+          <div class="footer-column">
+            <h4>Application</h4>
+            <ul>
+              <li><a href="/dashboard">Dashboard</a></li>
+              <li><a href="#how-it-works">How It Works</a></li>
+              <li><a href="#features">Features</a></li>
+              <li><a href="#comparison">Why PraanVayu</a></li>
+            </ul>
+          </div>
+          <div class="footer-column">
+            <h4>Standards</h4>
+            <ul>
+              <li><a href="https://cpcb.nic.in" target="_blank" rel="noopener">CPCB NAQI Standard</a></li>
+              <li><a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo Air API</a></li>
+              <li><a href="#faq">Privacy & Methodology</a></li>
+              <li><a href="/docs" target="_blank">Swagger API Docs</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="disclaimer-box">
+        <strong>Medical & Environmental Advisory Disclaimer:</strong> PraanVayu provides environmental exposure recommendations and deterministic CPCB air quality sub-indices. It does not provide medical diagnoses, clinical treatment plans, or emergency health interventions. Individuals with cardiovascular conditions, chronic respiratory diseases, elderly persons, and pregnant women should follow instructions from their treating physicians.
+      </div>
+
+      <div class="footer-bottom">
+        <div>&copy; 2026 PraanVayu (प्राणवायु). Open-source public interest assistant.</div>
+        <div style="display: flex; gap: 16px;">
+          <span>CPCB NAQI Compliant</span>
+          <span>•</span>
+          <span>Privacy by Design</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
 </body>
 </html>

@@ -2,12 +2,20 @@
   <defs>
     <!-- Dusk sky gradient -->
     <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#05070B"/>
-      <stop offset="35%" stop-color="#0B1019"/>
-      <stop offset="65%" stop-color="#1B1622"/>
+      <stop offset="0%" stop-color="#080C12"/>
+      <stop offset="25%" stop-color="#080C12"/>
+      <stop offset="45%" stop-color="#0B1019"/>
+      <stop offset="68%" stop-color="#1B1622"/>
       <stop offset="85%" stop-color="#3B231D"/>
       <stop offset="96%" stop-color="#8A421D"/>
       <stop offset="100%" stop-color="#E0A15A"/>
+    </linearGradient>
+
+    <!-- Top Dissolve -->
+    <linearGradient id="topFade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#080C12" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#080C12" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#080C12" stop-opacity="0"/>
     </linearGradient>
 
     <!-- Warm Amber Horizon Glow -->
@@ -36,6 +44,7 @@
 
   <!-- Sky Canvas -->
   <rect width="1440" height="600" fill="url(#skyGrad)"/>
+  <rect width="1440" height="180" fill="url(#topFade)"/>
   
   <!-- Horizon Amber Core Glow -->
   <rect x="0" y="200" width="1440" height="400" fill="url(#horizonGlow)"/>
