@@ -158,7 +158,38 @@ async def test_llm_service_fallback_without_api_key(sample_profile):
     assert len(plan.day_plan) > 0
     assert "Medical Disclaimer" in plan.disclaimer
 
-def test_api_plan_and_chat_endpoints():
+def test_api_plan_and_chat_endpoints(monkeypatch):
+    from unittest.mock import MagicMock
+    mock_resp = MagicMock()
+    mock_resp.text = json.dumps({
+        "summary": "Air quality is severely degraded; protect vulnerable family members.",
+        "risk_headline": "Severe Risk Alert",
+        "day_plan": [
+            {"window": "06:00 - 10:00 Morning Peak", "advice": "Avoid outdoor runs and seal doors", "who": "All", "why": "Nocturnal boundary layer inversion traps particulates"},
+            {"window": "12:00 - 15:00 Cleanest Window", "advice": "Brief ventilation safe if needed", "who": "Adults", "why": "Solar heating elevates boundary layer"},
+            {"window": "19:00 - 22:00 Night Inversion", "advice": "Run HEPA air filtration continuously", "who": "All", "why": "Cooling brings smoke down"}
+        ],
+        "indoor_actions": [
+            {
+                "title": "HEPA Air Purifier",
+                "steps": ["Run in closed room"],
+                "cost": "medium",
+                "impact": {"estimate": "50% - 85% PM2.5 reduction", "confidence": "High", "reasoning": "Mechanical particulate capture"}
+            }
+        ],
+        "sustainable_swaps": [
+            {
+                "title": "Wet Mopping",
+                "replaces": "Dry broom sweeping",
+                "impact": "20% - 40% reduction",
+                "effort": "low"
+            }
+        ],
+        "community_actions": ["Ban open leaf burning"],
+        "warning_signs": ["Acute chest tightness", "Severe wheezing"],
+        "follow_up_questions": ["When can children go out?", "Which mask is best?"]
+    })
+    monkeypatch.setattr("backend.services.llm_service.LlmService._generate_with_fallback", lambda self, contents, config: mock_resp)
     # 1. Create a profile
     prof_payload = {
         "city": "Delhi",

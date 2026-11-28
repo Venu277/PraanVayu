@@ -320,6 +320,17 @@ Member Evaluations:
                 config=config
             )
             reply = response.text.strip()
+            # If model wrapped response in JSON (e.g. {"response": "..."}), extract clean text
+            if reply.startswith("{") and reply.endswith("}"):
+                try:
+                    parsed = json.loads(reply)
+                    if isinstance(parsed, dict):
+                        for k in ["response", "reply", "answer", "message", "text"]:
+                            if k in parsed and isinstance(parsed[k], str):
+                                reply = parsed[k].strip()
+                                break
+                except Exception:
+                    pass
         except Exception as e:
             logger.warning("Gemini chat call failed: %s. Using grounded fallback.", e)
             reply = (
