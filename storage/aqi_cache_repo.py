@@ -2,11 +2,12 @@
 import json
 import time
 from typing import Optional, Tuple, Dict, Any
-from storage.database import get_connection
+from storage.database import get_connection, init_db
 
 class AqiCacheRepository:
     def __init__(self, db_path: Optional[str] = None):
         self.db_path = db_path
+        init_db(db_path)
 
     def get(self, cache_key: str, max_age_seconds: int = 1800) -> Optional[Tuple[Dict[str, Any], float]]:
         """

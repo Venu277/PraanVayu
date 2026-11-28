@@ -1,11 +1,12 @@
 """Repository for storing and querying multi-turn conversation history."""
 from datetime import datetime
 from typing import List, Optional, Dict, Any
-from storage.database import get_connection
+from storage.database import get_connection, init_db
 
 class ChatRepository:
     def __init__(self, db_path: Optional[str] = None):
         self.db_path = db_path
+        init_db(db_path)
 
     def add_message(self, profile_id: str, role: str, message: str) -> Dict[str, Any]:
         """Append a chat turn associated with a specific profile."""

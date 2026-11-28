@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from backend.api.city_routes import router as city_router
+from backend.api.aqi_routes import router as aqi_router
 from main.config import settings
 
 app = FastAPI(
@@ -22,6 +24,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include routers
+app.include_router(city_router)
+app.include_router(aqi_router)
 
 @app.get("/api/health", tags=["System"])
 async def health_check():

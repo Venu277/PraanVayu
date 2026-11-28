@@ -3,11 +3,12 @@ import json
 from datetime import datetime
 from typing import List, Optional
 from backend.models.profile import Profile, ProfileCreate, HouseholdMember
-from storage.database import get_connection
+from storage.database import get_connection, init_db
 
 class ProfileRepository:
     def __init__(self, db_path: Optional[str] = None):
         self.db_path = db_path
+        init_db(db_path)
 
     def _row_to_profile(self, row) -> Profile:
         members_data = json.loads(row["members"])
