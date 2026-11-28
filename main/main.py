@@ -78,18 +78,6 @@ app.include_router(profile_router)
 app.include_router(plan_router)
 app.include_router(member_rules_router)
 
-# Mount static frontend directory
-frontend_path = settings.FRONTEND_DIR
-if frontend_path.exists():
-    app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
-
-    @app.get("/", include_in_schema=False)
-    async def serve_index():
-        index_file = frontend_path / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        return {"message": "PraanVayu Frontend placeholder. UI is active in /frontend."}
-
 @app.get("/api/health", tags=["System"])
 async def health_check():
     """Health check endpoint to verify service operational status."""
@@ -99,3 +87,24 @@ async def health_check():
         "environment": settings.ENVIRONMENT,
         "version": "1.0.0"
     }
+
+# Frontend routes & static files
+frontend_path = settings.FRONTEND_DIR
+if frontend_path.exists():
+    @app.get("/dashboard", include_in_schema=False)
+    async def serve_dashboard():
+        dashboard_file = frontend_path / "dashboard.html"
+        if dashboard_file.exists():
+            return FileResponse(dashboard_file)
+        return JSONResponse(status_code=404, content={"detail": "dashboard.html not found"})
+
+    @app.get("/", include_in_schema=False)
+    async def serve_index():
+        index_file = frontend_path / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        return {"message": "PraanVayu Frontend placeholder. UI is active in /frontend."}
+
+    # Mount static assets (/css, /js, /assets, and root fallback)
+    app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
+    app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")

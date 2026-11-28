@@ -1,0 +1,538 @@
+/* ==========================================================================
+   PraanVayu Neumorphic Components
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Cards & Surfaces
+   -------------------------------------------------------------------------- */
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-raised);
+  padding: clamp(20px, 3vw, 32px);
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-normal);
+}
+
+.card-raised {
+  background-color: var(--bg-surface-raised);
+  box-shadow: var(--shadow-raised-hover);
+}
+
+.card-subtle {
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.card-interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-raised-hover);
+  border-color: var(--border-medium);
+}
+
+.card-amber-glow {
+  border-color: var(--accent-amber-border);
+  box-shadow: var(--shadow-raised), var(--shadow-amber-glow);
+}
+
+/* --------------------------------------------------------------------------
+   2. Neumorphic Buttons
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: all var(--transition-normal);
+}
+
+.btn:disabled, .btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Primary Solid White */
+.btn-primary {
+  background-color: #FAF9F6;
+  color: #080C12;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.btn-primary:hover {
+  background-color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.25);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+/* Accent Warm Dusk Amber */
+.btn-accent {
+  background: linear-gradient(135deg, var(--accent-amber) 0%, #D48E44 100%);
+  color: #080C12;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: var(--shadow-amber-btn);
+  font-weight: 600;
+}
+
+.btn-accent:hover {
+  background: linear-gradient(135deg, var(--accent-amber-hover) 0%, #DF984D 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(224, 161, 90, 0.45);
+}
+
+.btn-accent:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-inset);
+}
+
+/* Secondary Neumorphic Raised */
+.btn-secondary {
+  background-color: var(--bg-surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.btn-secondary:hover {
+  background-color: #172030;
+  border-color: var(--border-medium);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active {
+  box-shadow: var(--shadow-inset-sm);
+  transform: translateY(1px);
+}
+
+/* Outline Ghost */
+.btn-outline {
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+}
+
+.btn-outline:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Circular Floating or Icon Buttons */
+.btn-circle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+.btn-circle-lg {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+/* Button Sizes */
+.btn-sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: var(--radius-pill);
+}
+
+.btn-lg {
+  height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+  border-radius: var(--radius-pill);
+}
+
+/* --------------------------------------------------------------------------
+   3. Inset Inputs, Selects, & Textareas
+   -------------------------------------------------------------------------- */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.form-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-label .sub {
+  font-weight: 400;
+  text-transform: none;
+  color: var(--text-muted);
+  letter-spacing: normal;
+}
+
+.input, .select, .textarea {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-inset);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input::placeholder, .textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--accent-amber);
+  box-shadow: var(--shadow-inset), 0 0 0 1px var(--accent-amber);
+}
+
+.textarea {
+  height: auto;
+  min-height: 90px;
+  padding: 12px 16px;
+  resize: vertical;
+}
+
+.select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2399A0B0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  padding-right: 42px;
+}
+
+.select::-ms-expand {
+  display: none;
+}
+
+.select option {
+  background-color: var(--bg-surface-raised);
+  color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   4. Neumorphic Chips & Toggles
+   -------------------------------------------------------------------------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-raised-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: all var(--transition-fast);
+}
+
+.chip .chip-check {
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+  transform: translateY(-1px);
+}
+
+.chip.selected, .chip[aria-pressed="true"] {
+  background-color: var(--bg-surface-subtle);
+  border-color: var(--accent-amber-border);
+  box-shadow: var(--shadow-inset-sm);
+  color: var(--accent-amber);
+}
+
+.chip.selected .chip-check, .chip[aria-pressed="true"] .chip-check {
+  display: inline-flex;
+}
+
+/* --------------------------------------------------------------------------
+   5. Segmented Controls
+   -------------------------------------------------------------------------- */
+.segmented-control {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-inset-sm);
+  padding: 4px;
+  gap: 3px;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmented-control::-webkit-scrollbar {
+  display: none;
+}
+
+.segmented-item {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+}
+
+.segmented-item:hover {
+  color: var(--text-primary);
+}
+
+.segmented-item.active {
+  background-color: var(--bg-surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-raised-sm);
+  font-weight: 600;
+}
+
+.segmented-item.active.accent {
+  color: var(--accent-amber);
+}
+
+@media (max-width: 480px) {
+  .segmented-control.wrap-mobile {
+    flex-wrap: wrap;
+    border-radius: var(--radius-md);
+  }
+  .segmented-control.wrap-mobile .segmented-item {
+    flex: 1 1 calc(50% - 6px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Toggle Switches
+   -------------------------------------------------------------------------- */
+.toggle-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.toggle-label {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-inset-sm);
+  transition: all var(--transition-fast);
+}
+
+.toggle-slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--text-secondary);
+  border-radius: 50%;
+  box-shadow: var(--shadow-raised-sm);
+  transition: all var(--transition-fast);
+}
+
+.toggle input:checked + .toggle-slider {
+  background-color: var(--accent-amber-subtle);
+  border-color: var(--accent-amber-border);
+}
+
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(22px);
+  background-color: var(--accent-amber);
+  box-shadow: 0 0 10px var(--accent-amber-glow);
+}
+
+/* --------------------------------------------------------------------------
+   7. Semantic Badges
+   -------------------------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.badge-amber {
+  background-color: var(--accent-amber-subtle);
+  color: var(--accent-amber);
+  border: 1px solid var(--accent-amber-border);
+}
+
+.badge-subtle {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* AQI Semantic Category Badges */
+.badge-aqi-good {
+  background-color: var(--aqi-good-bg);
+  color: var(--aqi-good);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-aqi-satisfactory {
+  background-color: var(--aqi-satisfactory-bg);
+  color: var(--aqi-satisfactory);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+
+.badge-aqi-moderate {
+  background-color: var(--aqi-moderate-bg);
+  color: var(--aqi-moderate);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-aqi-poor {
+  background-color: var(--aqi-poor-bg);
+  color: var(--aqi-poor);
+  border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.badge-aqi-very-poor {
+  background-color: var(--aqi-very-poor-bg);
+  color: var(--aqi-very-poor);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.badge-aqi-severe {
+  background-color: var(--aqi-severe-bg);
+  color: #F87171;
+  border: 1px solid rgba(185, 28, 28, 0.4);
+}
+
+/* --------------------------------------------------------------------------
+   8. Bento Grid Utility
+   -------------------------------------------------------------------------- */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+.col-12 { grid-column: span 12; }
+.col-8  { grid-column: span 8; }
+.col-6  { grid-column: span 6; }
+.col-4  { grid-column: span 4; }
+.col-3  { grid-column: span 3; }
+
+@media (max-width: 900px) {
+  .col-8, .col-6, .col-4, .col-3 {
+    grid-column: span 12;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   9. Shimmer & Progress
+   -------------------------------------------------------------------------- */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.02) 25%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.02) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background-color: var(--bg-surface-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-inset-sm);
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-amber), #F2B36B);
+  border-radius: var(--radius-pill);
+  transition: width var(--transition-normal);
+}
