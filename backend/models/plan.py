@@ -26,6 +26,17 @@ class SustainableSwapItem(BaseModel):
     impact: str = Field(..., description="Emission or exposure reduction range from IMPACT_TABLE")
     effort: str = Field(..., description="'low', 'medium', or 'high'")
 
+class PersonalizedPlanGenaiSchema(BaseModel):
+    """Schema for Gemini response_schema (does not use default values, which Gemini API disallows)."""
+    summary: str = Field(..., description="2-3 sentence overview of air quality and family stance")
+    risk_headline: str = Field(..., description="Direct headline stating overall household risk")
+    day_plan: List[DayPlanItem]
+    indoor_actions: List[IndoorActionItem]
+    sustainable_swaps: List[SustainableSwapItem]
+    community_actions: List[str]
+    warning_signs: List[str]
+    follow_up_questions: List[str]
+
 class PersonalizedPlan(BaseModel):
     summary: str = Field(..., description="2-3 sentence overview of air quality and family stance")
     risk_headline: str = Field(..., description="Direct headline stating overall household risk")

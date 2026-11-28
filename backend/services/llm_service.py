@@ -13,6 +13,7 @@ from backend.models.aqi import AqiResponse
 from backend.models.risk_impact import RiskResponse
 from backend.models.plan import (
     PersonalizedPlan,
+    PersonalizedPlanGenaiSchema,
     ChatResponse,
     CommunityAdvisoryResponse
 )
@@ -44,17 +45,45 @@ class LlmService:
 
         self.api_key = settings.GEMINI_API_KEY
         self.model_name = settings.GEMINI_MODEL
+        if not self.model_name or self.model_name == "gemini-2.5-flash":
+            self.model_name = "gemini-3.1-flash-lite"
         self._init_client()
 
     def _init_client(self):
         if self.api_key and self.api_key.strip():
             try:
-                self.client = genai.Client(api_key=self.api_key.strip())
+                self.client = genai.Client(
+                    api_key=self.api_key.strip(),
+                    http_options={"timeout": 20000}
+                )
             except Exception as e:
                 logger.warning("Failed to initialize google-genai Client: %s", e)
                 self.client = None
         else:
             self.client = None
+
+    def _generate_with_fallback(self, contents: Any, config: Any) -> Any:
+        """Attempt content generation with the primary model; fall back to alternatives if deprecated or unavailable."""
+        candidates = [self.model_name]
+        for fallback in ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash"]:
+            if fallback not in candidates:
+                candidates.append(fallback)
+
+        last_error = None
+        for model in candidates:
+            try:
+                logger.info("Calling Gemini with model=%s", model)
+                response = self.client.models.generate_content(
+                    model=model,
+                    contents=contents,
+                    config=config
+                )
+                self.model_name = model
+                return response
+            except Exception as e:
+                last_error = e
+                logger.warning("Gemini call with model %s failed: %s", model, e)
+        raise last_error
 
     def _load_prompt_template(self, filename: str) -> str:
         path = settings.DATA_DIR / "prompts" / filename
@@ -173,7 +202,7 @@ Member Evaluations:
         context_block = self.build_context_block(profile, aqi_data, risk_data)
         system_instruction = self._load_prompt_template("system_prompt.txt")
         plan_prompt_template = self._load_prompt_template("plan_prompt.txt")
-        prompt = plan_prompt_template.format(context_block=context_block)
+        prompt = plan_prompt_template.replace("{context_block}", context_block)
 
         # 3. Attempt Gemini generation (with 1 retry on validation failure)
         max_attempts = 2
@@ -182,11 +211,10 @@ Member Evaluations:
                 config = types.GenerateContentConfig(
                     system_instruction=system_instruction,
                     response_mime_type="application/json",
-                    response_schema=PersonalizedPlan,
+                    response_schema=PersonalizedPlanGenaiSchema,
                     temperature=0.2
                 )
-                response = self.client.models.generate_content(
-                    model=self.model_name,
+                response = self._generate_with_fallback(
                     contents=prompt,
                     config=config
                 )
@@ -197,6 +225,22 @@ Member Evaluations:
                 plan.is_fallback = False
                 plan.disclaimer = STANDARD_DISCLAIMER
                 plan.generated_at = datetime.utcnow().isoformat()
+
+                # Ensure at least 3 day plan windows for full diurnal coverage
+                if len(plan.day_plan) < 3:
+                    fb_plan = self.validator.generate_deterministic_fallback(
+                        profile=profile, aqi_data=aqi_data, risk_data=risk_data, impact_actions=impact_actions
+                    )
+                    existing_text = " ".join([d.window for d in plan.day_plan]).lower()
+                    for fb_slot in fb_plan.day_plan:
+                        if len(plan.day_plan) >= 4:
+                            break
+                        if "night" in fb_slot.window.lower() and "night" not in existing_text:
+                            plan.day_plan.append(fb_slot)
+                        elif "morning" in fb_slot.window.lower() and "morning" not in existing_text:
+                            plan.day_plan.append(fb_slot)
+                        elif len(plan.day_plan) < 3:
+                            plan.day_plan.append(fb_slot)
 
                 # Guardrail validation check
                 is_compliant, violations = self.validator.check_guardrail_compliance(
@@ -259,10 +303,11 @@ Member Evaluations:
         chat_template = self._load_prompt_template("chat_prompt.txt")
         system_instruction = self._load_prompt_template("system_prompt.txt")
 
-        prompt = chat_template.format(
-            context_block=context_block,
-            chat_history=history_text if history_text else "No prior turns.",
-            user_message=message
+        prompt = (
+            chat_template
+            .replace("{context_block}", context_block)
+            .replace("{chat_history}", history_text if history_text else "No prior turns.")
+            .replace("{user_message}", message)
         )
 
         try:
@@ -270,8 +315,7 @@ Member Evaluations:
                 system_instruction=system_instruction,
                 temperature=0.3
             )
-            response = self.client.models.generate_content(
-                model=self.model_name,
+            response = self._generate_with_fallback(
                 contents=prompt,
                 config=config
             )

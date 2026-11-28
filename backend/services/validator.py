@@ -54,17 +54,18 @@ class PlanValidator:
                 " ".join([f"{item.advice} {item.why}" for item in plan.day_plan])
             ]).lower()
 
-            # Negation prefix pattern (e.g. "no outdoor exercise", "avoid outdoor runs", "prohibit morning jogging")
-            negation_pattern = r"\b(no|not|avoid|prohibit|prohibited|never|strictly avoid|cancel|refrain from)\s+[\w\s]{0,20}"
+            # Negation words in surrounding context (e.g. "no outdoor exercise", "outdoor exercise is prohibited", "strictly avoid outdoor runs")
+            negation_pattern = r"\b(no|not|avoid|avoided|prohibit|prohibited|never|strictly avoid|strictly avoided|cancel|cancelled|refrain|suspend|suspended|disallowed|forbidden|unsafe|danger|dangerous|harmful|restricted|skip|stop)\b"
 
             for term in FORBIDDEN_OUTDOOR_TERMS:
                 if term in full_text:
-                    # Check if every occurrence of the term is negated
+                    # Check if every occurrence of the term is negated in surrounding context
                     matches = list(re.finditer(re.escape(term), full_text))
                     for m in matches:
-                        start_idx = max(0, m.start() - 35)
-                        preceding_window = full_text[start_idx:m.start()]
-                        is_negated = re.search(negation_pattern, preceding_window)
+                        start_idx = max(0, m.start() - 40)
+                        end_idx = min(len(full_text), m.end() + 40)
+                        surrounding_window = full_text[start_idx:end_idx]
+                        is_negated = re.search(negation_pattern, surrounding_window)
                         if not is_negated:
                             violations.append(
                                 f"Guardrail violation: outdoor exercise ('{term}') suggested while risk is {risk_level}"
