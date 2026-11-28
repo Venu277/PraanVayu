@@ -21,27 +21,27 @@ def impact_estimator():
 @pytest.mark.parametrize("base_aqi,member,expected_risk", [
     (
         "Good",
-        HouseholdMember(label="Healthy Adult", age_band="18_to_64", conditions=[]),
+        HouseholdMember(label="Adult 1", age_band="adult", conditions=[]),
         "Good"
     ),
     (
         "Moderate",
-        HouseholdMember(label="Toddler", age_band="under_5", conditions=[]),
+        HouseholdMember(label="Child 1", age_band="child", under_5=True, conditions=[]),
         "Poor" # Moderate (idx 2) + 1 = Poor (idx 3)
     ),
     (
         "Moderate",
-        HouseholdMember(label="Asthmatic Senior", age_band="over_65", conditions=["asthma", "heart_condition"]),
+        HouseholdMember(label="Elder 1", age_band="elder", conditions=["asthma", "heart_condition"]),
         "Very Poor" # Moderate (idx 2) + 2 (capped) = Very Poor (idx 4)
     ),
     (
         "Poor",
-        HouseholdMember(label="Vulnerable Outdoor Worker", age_band="over_65", conditions=["asthma", "outdoor_worker"]),
-        "Severe" # Poor (idx 3) + 2 (vuln cap) + 1 (outdoor worker) = 6 -> clamped to Severe (idx 5)
+        HouseholdMember(label="Elder 1", age_band="elder", conditions=["asthma", "outdoor_worker"]),
+        "Severe" # Poor (idx 3) + 1 (asthma) + 1 (elder) + 1 (outdoor worker) = 6 -> clamped to Severe (idx 5)
     ),
     (
         "Severe",
-        HouseholdMember(label="Any Individual", age_band="18_to_64", conditions=[]),
+        HouseholdMember(label="Adult 1", age_band="adult", conditions=[]),
         "Severe" # Clamped at Severe
     ),
 ])
@@ -56,12 +56,12 @@ def test_household_risk_guardrails_mapping(risk_engine):
         lat=28.61,
         lon=77.21,
         members=[
-            HouseholdMember(label="Father", age_band="18_to_64", conditions=[]),
-            HouseholdMember(label="Grandmother", age_band="over_65", conditions=["copd"])
+            HouseholdMember(label="Adult 1", age_band="adult", conditions=[]),
+            HouseholdMember(label="Elder 1", age_band="elder", conditions=["copd"])
         ]
     )
     res = risk_engine.evaluate_household_risk(base_category="Poor", profile=profile)
-    # Father is Poor (idx 3); Grandmother is Poor + 2 = Severe (idx 5)
+    # Adult is Poor (idx 3); Elder with COPD is Poor + 2 = Severe (idx 5)
     assert res.overall_household_risk == "Severe"
     assert res.guardrails.outdoor_exercise_allowed is False
     assert res.guardrails.mask_required is True
@@ -130,7 +130,7 @@ def test_api_risk_and_whatif_endpoints():
         "lat": 26.8467,
         "lon": 80.9462,
         "members": [
-            {"label": "Child", "age_band": "under_5", "conditions": []}
+            {"age_band": "child", "under_5": True, "conditions": []}
         ],
         "home_type": "apartment",
         "cooking_fuel": "lpg",
@@ -147,7 +147,7 @@ def test_api_risk_and_whatif_endpoints():
     r_resp = client.post("/api/risk", json={"profile_id": p_id, "aqi_category": "Poor"})
     assert r_resp.status_code == 200
     risk_data = r_resp.json()
-    assert risk_data["overall_household_risk"] == "Very Poor" # Poor + 1 = Very Poor
+    assert risk_data["overall_household_risk"] == "Very Poor" # Poor + 1 (under_5) = Very Poor
     assert risk_data["member_risks"][0]["risk_level"] == "Very Poor"
 
     # 3. POST /api/whatif

@@ -29,7 +29,7 @@ class ActivityScenario(BaseModel):
     name: str = Field(..., description="Scenario description (e.g. 5 PM Outdoor Run)")
     pm25: float = Field(..., ge=0.0, description="Ambient PM2.5 in µg/m³")
     activity: str = Field(..., description="'rest', 'light_walk', or 'exercise'")
-    age_group: str = Field(..., description="'child', 'adult', or 'elder'")
+    age_group: str = Field(..., description="'child', 'teen', 'adult', or 'elder'")
     hours: float = Field(..., gt=0.0, description="Duration in hours")
     mask_type: str = Field(default="none", description="'none', 'surgical', or 'n95'")
 

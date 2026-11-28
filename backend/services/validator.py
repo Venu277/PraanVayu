@@ -27,8 +27,11 @@ FORBIDDEN_OUTDOOR_TERMS = [
     "morning run",
     "cardio outside",
     "play outside",
+    "outdoor play",
     "outdoor sports",
-    "outdoor marathon"
+    "outdoor marathon",
+    "playground",
+    "park visit"
 ]
 
 class PlanValidator:

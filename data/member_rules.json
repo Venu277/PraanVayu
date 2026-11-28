@@ -1,0 +1,31 @@
+{
+  "age_bands": [
+    {
+      "id": "child",
+      "label": "Child (0-12 yrs)",
+      "allowed_conditions": ["asthma", "heart_condition"]
+    },
+    {
+      "id": "teen",
+      "label": "Teen (13-18 yrs)",
+      "allowed_conditions": ["asthma", "heart_condition"]
+    },
+    {
+      "id": "adult",
+      "label": "Adult (19-64 yrs)",
+      "allowed_conditions": ["asthma", "copd", "heart_condition", "pregnancy", "outdoor_worker"]
+    },
+    {
+      "id": "elder",
+      "label": "Elder (65+ yrs)",
+      "allowed_conditions": ["asthma", "copd", "heart_condition", "outdoor_worker"]
+    }
+  ],
+  "conditions": {
+    "asthma": "Asthma",
+    "copd": "COPD",
+    "heart_condition": "Heart condition",
+    "pregnancy": "Pregnancy",
+    "outdoor_worker": "Outdoor worker / long outdoor commute"
+  }
+}

@@ -74,7 +74,10 @@ class LlmService:
         ]) if aqi_data.clean_windows else "No significant clean window identified in the next 24h."
 
         members_text = "\n".join([
-            f"- {m.label}: Age Band={m.age_band}, Conditions={m.conditions}"
+            f"- {m.label}: Band={m.age_band.value if hasattr(m.age_band, 'value') else m.age_band}"
+            f"{' (Younger than 5 yrs)' if m.under_5 else ''}"
+            f"{f' [Nickname: {m.nickname}]' if m.nickname else ''}"
+            f", Conditions={[c.value if hasattr(c, 'value') else str(c) for c in m.conditions]}"
             for m in profile.members
         ]) if profile.members else "General adult household without declared special vulnerabilities."
 

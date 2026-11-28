@@ -5,12 +5,17 @@ from backend.models.static_data import ImpactTableData, ImpactAction
 from backend.models.risk_impact import ActivityScenario, WhatIfResponse
 from main.config import settings
 
-# EPA / Inhalation Dosimetry breathing rates in m³/hour
+# EPA / Inhalation Dosimetry breathing rates in m³/hour for child, teen, adult, and elder
 BREATHING_RATES: Dict[str, Dict[str, float]] = {
     "child": {
         "rest": 0.3,
         "light_walk": 0.6,
         "exercise": 1.2
+    },
+    "teen": {
+        "rest": 0.4,
+        "light_walk": 0.8,
+        "exercise": 1.8
     },
     "adult": {
         "rest": 0.5,

@@ -22,8 +22,8 @@ def test_profile_repository_crud(temp_db):
         lat=28.6139, # Should round to 28.61
         lon=77.2090, # Should round to 77.21
         members=[
-            HouseholdMember(label="Elderly Mother", age_band="over_65", conditions=["asthma", "heart_condition"]),
-            HouseholdMember(label="Toddler", age_band="under_5", conditions=[])
+            HouseholdMember(label="Elderly Mother", age_band="elder", conditions=["asthma", "heart_condition"]),
+            HouseholdMember(label="Toddler", age_band="child", under_5=True, conditions=[])
         ],
         home_type="apartment",
         cooking_fuel="lpg",
@@ -53,7 +53,7 @@ def test_profile_repository_crud(temp_db):
         lat=28.61,
         lon=77.21,
         members=[
-            HouseholdMember(label="Elderly Mother", age_band="over_65", conditions=["asthma"]),
+            HouseholdMember(label="Elderly Mother", age_band="elder", conditions=["asthma"]),
         ],
         home_type="apartment",
         cooking_fuel="induction",
@@ -81,7 +81,12 @@ def test_chat_repository(temp_db):
 
     # Create parent profile
     profile = profile_repo.create(
-        ProfileCreate(city="Mumbai", lat=19.07, lon=72.88, members=[])
+        ProfileCreate(
+            city="Mumbai",
+            lat=19.07,
+            lon=72.88,
+            members=[HouseholdMember(age_band="adult", conditions=[])]
+        )
     )
 
     # Add messages

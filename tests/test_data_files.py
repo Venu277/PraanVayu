@@ -5,7 +5,8 @@ from backend.models.static_data import (
     CityItem,
     CpcbBreakpointsData,
     GuardrailsData,
-    ImpactTableData
+    ImpactTableData,
+    MemberRulesData
 )
 from main.config import settings
 
@@ -83,3 +84,24 @@ def test_prompt_templates():
         assert p.exists(), f"Missing prompt file {p}"
         content = p.read_text(encoding="utf-8")
         assert len(content) > 100
+
+def test_member_rules_json():
+    path = settings.DATA_DIR / "member_rules.json"
+    assert path.exists(), f"Missing {path}"
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    parsed = MemberRulesData(**data)
+    band_ids = [b.id for b in parsed.age_bands]
+    assert band_ids == ["child", "teen", "adult", "elder"]
+    assert "pregnancy" in parsed.conditions
+    assert "copd" in parsed.conditions
+    # Pregnancy allowed only for adult
+    for b in parsed.age_bands:
+        if b.id == "adult":
+            assert "pregnancy" in b.allowed_conditions
+        else:
+            assert "pregnancy" not in b.allowed_conditions
+        # COPD and outdoor worker not allowed for child or teen
+        if b.id in ["child", "teen"]:
+            assert "copd" not in b.allowed_conditions
+            assert "outdoor_worker" not in b.allowed_conditions

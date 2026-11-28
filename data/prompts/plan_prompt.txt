@@ -11,7 +11,7 @@ Generate a comprehensive JSON response matching the required schema:
     {
       "window": "Time period (e.g. 06:00 - 10:00 Morning Smog Peak, 13:00 - 16:00 Cleanest Window)",
       "advice": "Specific behavioral instruction tailored to household members and guardrails.",
-      "who": "Which household members this applies to (e.g. All, Asthmatic Elder, Child under 5)",
+      "who": "Which household members this applies to (e.g. All, Elder 1 with COPD, Child 1 under 5, Adult 1)",
       "why": "Scientific reasoning grounded in diurnal inversion, pollutants, or exposure reduction."
     }
   ],

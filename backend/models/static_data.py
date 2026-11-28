@@ -54,3 +54,12 @@ class ImpactAction(BaseModel):
 class ImpactTableData(BaseModel):
     disclaimer: str
     actions: List[ImpactAction]
+
+class AgeBandRule(BaseModel):
+    id: str
+    label: str
+    allowed_conditions: List[str]
+
+class MemberRulesData(BaseModel):
+    age_bands: List[AgeBandRule]
+    conditions: Dict[str, str]

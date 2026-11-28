@@ -22,8 +22,8 @@ def sample_profile():
         lat=28.61,
         lon=77.21,
         members=[
-            HouseholdMember(label="Toddler", age_band="under_5", conditions=[]),
-            HouseholdMember(label="Grandfather", age_band="over_65", conditions=["asthma"])
+            HouseholdMember(label="Toddler", age_band="child", under_5=True, conditions=[]),
+            HouseholdMember(label="Grandfather", age_band="elder", conditions=["asthma"])
         ],
         home_type="apartment",
         cooking_fuel="lpg",
@@ -165,8 +165,8 @@ def test_api_plan_and_chat_endpoints():
         "lat": 28.61,
         "lon": 77.21,
         "members": [
-            {"label": "Child", "age_band": "under_5", "conditions": []},
-            {"label": "Grandfather", "age_band": "over_65", "conditions": ["asthma"]}
+            {"label": "Child", "age_band": "child", "under_5": True, "conditions": []},
+            {"label": "Grandfather", "age_band": "elder", "conditions": ["asthma"]}
         ],
         "home_type": "apartment",
         "cooking_fuel": "lpg",

@@ -1,7 +1,7 @@
 """Deterministic rule-based risk evaluation engine."""
 import json
 from typing import List, Dict, Any, Optional
-from backend.models.profile import ProfileCreate, HouseholdMember
+from backend.models.profile import ProfileCreate, HouseholdMember, AgeBand
 from backend.models.risk_impact import MemberRisk, RiskResponse
 from backend.models.static_data import GuardrailsData, GuardrailTier
 from main.config import settings
@@ -28,24 +28,34 @@ class RiskEngine:
         """
         Evaluate personal risk for a single household member.
         Base level: AQI category index (0-5).
-        +1 for each vulnerability group (under_5, over_65, asthma/copd, heart, pregnancy), capped at +2.
-        +1 for outdoor worker or long outdoor commute.
-        Clamped to max index 5 (Severe).
+
+        Vulnerability Rules (Documented & Deterministic):
+        - +1 for Young Child (under_5 == True in child band)
+        - +1 for Elder (65+ years)
+        - +1 for each diagnosed vulnerability condition: asthma, copd, heart_condition, pregnancy
+        - Total vulnerability score is capped at +2.
+        - Children (5-12) and teens (13-18) without asthma/heart conditions have base score 0,
+          meaning their baseline sensitivity aligns with the ambient category unless pre-existing
+          conditions or under-5 status is declared.
+        - +1 for outdoor worker or long outdoor commute (>=15 km via 2-wheeler/cycle/walk).
+        - Clamped to maximum index 5 ('Severe').
         """
         base_idx = AQI_LEVELS.index(base_category) if base_category in AQI_LEVELS else 2
 
-        # 1. Vulnerability score
+        band_val = member.age_band.value if hasattr(member.age_band, "value") else str(member.age_band)
+
+        # 1. Vulnerability evaluation
         vulnerability_score = 0
         vulnerability_tags = []
 
-        if member.age_band in ["under_5", "infant", "toddler"]:
+        if band_val == "child" and member.under_5:
             vulnerability_score += 1
             vulnerability_tags.append("Young Child (<5 yrs)")
-        elif member.age_band in ["over_65", "elderly"]:
+        elif band_val == "elder":
             vulnerability_score += 1
-            vulnerability_tags.append("Elderly (>65 yrs)")
+            vulnerability_tags.append("Elder (65+ yrs)")
 
-        member_conditions = [c.lower() for c in member.conditions]
+        member_conditions = [c.value if hasattr(c, "value") else str(c).lower() for c in member.conditions]
         for cond in member_conditions:
             if cond in VULNERABLE_CONDITIONS:
                 vulnerability_score += 1
@@ -80,9 +90,10 @@ class RiskEngine:
             summary.append("Remain indoors during peak inversion hours")
         summary.extend(tier.mandatory_precautions[:2])
 
+        label = member.label or band_val.capitalize()
         return MemberRisk(
-            label=member.label,
-            age_band=member.age_band,
+            label=label,
+            age_band=band_val,
             risk_level=personal_level,
             vulnerability_tags=vulnerability_tags,
             guardrail_summary=summary

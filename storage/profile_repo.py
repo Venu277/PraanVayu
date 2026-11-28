@@ -1,18 +1,106 @@
-"""Repository for persisting and retrieving household profiles."""
+"""Repository for persisting, retrieving, and migrating household profiles."""
 import json
+import logging
 from datetime import datetime
-from typing import List, Optional
-from backend.models.profile import Profile, ProfileCreate, HouseholdMember
+from typing import List, Optional, Dict, Any
+from backend.models.profile import Profile, ProfileCreate, HouseholdMember, get_member_rules
 from storage.database import get_connection, init_db
+
+logger = logging.getLogger("praanvayu.profile_repo")
+
+def migrate_member_data(m: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Migrate legacy member data to canonical age bands and drop invalid conditions.
+    Old format mappings:
+      - 'under_5', 'infant', 'toddler' -> child + under_5=True
+      - '5_to_17' -> teen
+      - '18_to_64' -> adult
+      - 'over_65', 'elderly' -> elder
+    Any condition not allowed for the resolved band is silently dropped.
+    """
+    raw_band = str(m.get("age_band", "")).lower().strip()
+    under_5 = bool(m.get("under_5", False))
+
+    if raw_band in ["under_5", "infant", "toddler"]:
+        new_band = "child"
+        under_5 = True
+    elif raw_band in ["child", "0_to_12"]:
+        new_band = "child"
+    elif raw_band in ["5_to_17", "teen", "13_to_18"]:
+        new_band = "teen"
+        under_5 = False
+    elif raw_band in ["18_to_64", "adult", "19_to_64"]:
+        new_band = "adult"
+        under_5 = False
+    elif raw_band in ["over_65", "elder", "elderly"]:
+        new_band = "elder"
+        under_5 = False
+    else:
+        new_band = "adult"
+        under_5 = False
+
+    rules = get_member_rules()
+    band_rule = next((b for b in rules["age_bands"] if b["id"] == new_band), None)
+    allowed = set(band_rule["allowed_conditions"]) if band_rule else set()
+
+    # Drop any condition not permitted for this age band
+    raw_conditions = m.get("conditions", [])
+    valid_conditions = []
+    for c in raw_conditions:
+        c_str = str(c).lower().strip()
+        if c_str in allowed:
+            valid_conditions.append(c_str)
+
+    label = m.get("label") or new_band.capitalize()
+    nickname = m.get("nickname")
+
+    return {
+        "age_band": new_band,
+        "conditions": valid_conditions,
+        "under_5": under_5 if new_band == "child" else False,
+        "nickname": nickname,
+        "label": label
+    }
 
 class ProfileRepository:
     def __init__(self, db_path: Optional[str] = None):
         self.db_path = db_path
         init_db(db_path)
+        self.migrate_legacy_profiles()
+
+    def migrate_legacy_profiles(self) -> None:
+        """Scan SQLite database and update legacy profile member formats."""
+        conn = get_connection(self.db_path)
+        try:
+            cursor = conn.cursor()
+            cursor.execute("SELECT id, members FROM profiles")
+            rows = cursor.fetchall()
+            for r in rows:
+                p_id = r["id"]
+                try:
+                    members_data = json.loads(r["members"])
+                    migrated = [migrate_member_data(m) for m in members_data]
+                    # Ensure at least 1 member
+                    if not migrated:
+                        migrated = [{"age_band": "adult", "conditions": [], "under_5": False, "label": "Adult 1"}]
+                    migrated_json = json.dumps(migrated)
+                    if migrated_json != r["members"]:
+                        with conn:
+                            conn.execute(
+                                "UPDATE profiles SET members = ? WHERE id = ?",
+                                (migrated_json, p_id)
+                            )
+                except Exception as e:
+                    logger.warning("Error migrating profile %s: %s", p_id, e)
+        finally:
+            conn.close()
 
     def _row_to_profile(self, row) -> Profile:
         members_data = json.loads(row["members"])
-        members = [HouseholdMember(**m) for m in members_data]
+        migrated = [migrate_member_data(m) for m in members_data]
+        if not migrated:
+            migrated = [{"age_band": "adult", "conditions": [], "under_5": False, "label": "Adult 1"}]
+        members = [HouseholdMember(**m) for m in migrated]
         return Profile(
             id=row["id"],
             city=row["city"],

@@ -12,6 +12,7 @@ from backend.api.aqi_routes import router as aqi_router
 from backend.api.risk_routes import router as risk_router
 from backend.api.profile_routes import router as profile_router
 from backend.api.plan_routes import router as plan_router
+from backend.api.member_rules_routes import router as member_rules_router
 from main.config import settings
 from storage.database import init_db
 
@@ -75,6 +76,7 @@ app.include_router(aqi_router)
 app.include_router(risk_router)
 app.include_router(profile_router)
 app.include_router(plan_router)
+app.include_router(member_rules_router)
 
 # Mount static frontend directory
 frontend_path = settings.FRONTEND_DIR
