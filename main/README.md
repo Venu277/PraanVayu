@@ -1,17 +1,216 @@
-# PraanVayu: Urban Air Quality Assistant
+# PraanVayu (प्राणवायु)
+### GenAI-Powered Urban Air Quality Assistant for Indian Cities
 
-PraanVayu is a GenAI-powered Urban Air Quality Assistant that helps families and communities navigate severe winter smog and urban air pollution.
+PraanVayu is an intelligent air quality assistant designed to help families and urban communities navigate severe winter smog and chronic urban air pollution. It combines deterministic environmental data with Google Gemini to generate highly personalized daily protection plans and grounded follow-up advice.
 
-## Core Principle: Separate Facts from Reasoning
-- **Deterministic engine**: Open-Meteo Air Quality & Weather APIs, Indian CPCB AQI breakpoints, rule-based personal risk engine, and empirical inhaled dose calculation.
-- **Grounded GenAI**: Google Gemini (via official `google-genai` SDK) provides empathetic, personalized, guardrail-compliant recommendations without inventing statistics or numbers.
+---
 
-## Project Structure
-- `/backend`: API routes, domain services, risk engine, impact estimator, LLM orchestrator, validation layer, Pydantic schemas.
-- `/frontend`: Minimal, clean vanilla HTML/CSS/JS interface.
-- `/data`: Static data (cities, CPCB breakpoints, guardrails, impact table, prompt templates).
-- `/storage`: SQLite database setup and repository classes.
-- `/main`: Application entry point, configuration, execution scripts, documentation.
+## 1. Core Principle: Separate Facts from Reasoning
 
-## Setup & Running
-See `/main/scripts/run_dev.sh` or `/main/scripts/run_dev.bat` to run the development server.
+To eliminate dangerous medical and environmental hallucinations, PraanVayu strictly separates deterministic computation from generative reasoning:
+
+1. **APIs and Deterministic Code Supply All Numbers**:
+   - Live air quality (PM2.5, PM10, NO2, SO2, CO, O3) and 48-hour hourly forecasts from Open-Meteo.
+   - Live meteorological data (temperature, humidity, wind speed, planetary boundary layer mixing height) from Open-Meteo Weather API.
+   - Indian CPCB National Air Quality Index (NAQI) sub-indices and categories computed via official linear interpolation breakpoints (`/data/cpcb_breakpoints.json`).
+   - Personal and household risk assessment evaluated deterministically (`backend/services/risk_engine.py`).
+   - Inhaled particulate dose and scenario exposure reductions calculated with empirical inhalation dosimetry formulas (`backend/services/impact_estimator.py`).
+   - Non-negotiable safety guardrails loaded directly from `/data/guardrails.json`.
+
+2. **Grounded GenAI (Google Gemini)**:
+   - Personalizes, structures, and humanizes the plan for the household's unique demographics (e.g. infants, asthmatic elders, pregnant mothers).
+   - Generates empathetic, actionable daily window timelines and sustainable swaps.
+   - Grounded **strictly** in the deterministic numbers passed in the context block; prohibited from inventing values, percentages, or medical diagnoses.
+
+---
+
+## 2. Project Architecture & Folder Layout
+
+```
+praanvayu/
+├── backend/
+│   ├── api/                  # FastAPI routers
+│   │   ├── aqi_routes.py     # /api/aqi
+│   │   ├── city_routes.py    # /api/cities
+│   │   ├── plan_routes.py    # /api/plan, /api/chat, /api/community-advisory
+│   │   ├── profile_routes.py # /api/profile
+│   │   └── risk_routes.py    # /api/risk, /api/whatif
+│   ├── models/               # Strongly-typed Pydantic schemas
+│   │   ├── aqi.py            # AQI response, pollutant breakdown, weather
+│   │   ├── plan.py           # Personalized plan, chat, community advisory
+│   │   ├── profile.py        # Household profile and member definitions
+│   │   ├── risk_impact.py    # Risk assessment and inhaled dose models
+│   │   └── static_data.py    # Cities, breakpoints, guardrails, impact table
+│   └── services/             # Core domain services
+│       ├── aqi_service.py    # CPCB AQI calculation, SQLite cache & stale fallback
+│       ├── impact_estimator.py # Inhaled dose comparison & impact table loader
+│       ├── llm_service.py    # Official google-genai orchestrator
+│       ├── risk_engine.py    # Deterministic household & member risk engine
+│       └── validator.py      # Schema, grounding & guardrail validator + fallback
+├── data/                     # Static, version-controlled reference datasets
+│   ├── cities.json           # 16 major Indian cities with coordinates
+│   ├── cpcb_breakpoints.json # Official CPCB NAQI breakpoints
+│   ├── guardrails.json       # Non-negotiable activity rules per risk tier
+│   ├── impact_table.json     # Evidence-based intervention reduction ranges
+│   └── prompts/              # System, plan, and chat prompt templates
+├── frontend/                 # Minimal, framework-free UI (no build step)
+│   ├── api.js                # Reusable API communication client
+│   ├── app.js                # Reactive DOM management & form handling
+│   ├── index.html            # Main web layout
+│   └── styles.css            # Responsive styles and CPCB color palette
+├── main/                     # Application entry point & orchestration
+│   ├── config.py             # Settings loader from .env
+│   ├── docs/PLAN.md          # Multi-step architecture and execution roadmap
+│   ├── main.py               # FastAPI entry point, middleware & static mount
+│   └── scripts/              # Execution and testing automation scripts
+│       ├── run_dev.bat       # Windows dev server launcher
+│       ├── run_dev.sh        # Unix/Linux dev server launcher
+│       ├── test.bat          # Windows pytest test runner
+│       └── test.sh           # Unix/Linux pytest test runner
+├── storage/                  # SQLite persistence layer
+│   ├── database.py           # SQLite connection & schema initializer
+│   ├── aqi_cache_repo.py     # 30-min AQI caching & stale fallback repository
+│   ├── chat_repo.py          # Multi-turn conversation persistence
+│   ├── profile_repo.py       # Privacy-preserving profile repository
+│   └── db/                   # Local SQLite storage directory (.gitignored)
+├── tests/                    # Comprehensive pytest test suite
+├── .env.example              # Environment variables template
+├── .gitignore                # Git exclusions (venv, .env, *.db, pycache)
+├── pytest.ini                # Pytest configuration
+├── requirements.txt          # Pinned Python dependencies
+└── README.md                 # Root pointer
+```
+
+---
+
+## 3. Environment Variables
+
+Create a `.env` file in the project root based on `.env.example`:
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Google Gemini API key from Google AI Studio | `""` (runs deterministic fallback if omitted) |
+| `GEMINI_MODEL` | Fast Gemini model name | `gemini-2.5-flash` |
+| `HOST` | Local server bind address | `127.0.0.1` |
+| `PORT` | Local server port | `8000` |
+| `ENVIRONMENT` | Runtime environment mode | `development` |
+| `LOG_LEVEL` | Logging level (`INFO`, `DEBUG`, `WARNING`) | `INFO` |
+| `DATABASE_PATH` | Path to SQLite database | `storage/db/praanvayu.db` |
+
+---
+
+## 4. Setup and Installation
+
+### Prerequisites
+- Python 3.11+
+- Git
+
+### Step-by-Step Setup
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Venu277/PraanVayu.git
+   cd PraanVayu
+   ```
+
+2. **Create and activate a virtual environment**:
+   - **Linux / macOS**:
+     ```bash
+     python3 -m venv venv
+     source venv/bin/activate
+     ```
+   - **Windows**:
+     ```powershell
+     py -3.11 -m venv venv
+     .\venv\Scripts\activate
+     ```
+
+3. **Install pinned dependencies**:
+   ```bash
+   pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
+
+4. **Configure environment variables**:
+   ```bash
+   cp .env.example .env
+   # Add your GEMINI_API_KEY into .env (optional; fallback plan works offline)
+   ```
+
+---
+
+## 5. Running the Application
+
+### Development Server
+Run the automated dev script from the project root:
+- **Windows**:
+  ```cmd
+  main\scripts\run_dev.bat
+  ```
+- **Linux / macOS**:
+  ```bash
+  chmod +x main/scripts/run_dev.sh
+  ./main/scripts/run_dev.sh
+  ```
+- **Direct Command**:
+  ```bash
+  uvicorn main.main:app --host 127.0.0.1 --port 8000 --reload
+  ```
+
+Once running:
+- Open your browser at **`http://127.0.0.1:8000`** to access the web UI.
+- Interactive Swagger API docs are available at **`http://127.0.0.1:8000/docs`**.
+
+---
+
+## 6. Running Tests
+
+Run the complete automated test suite (unit tests, integration tests, mock tests):
+- **Windows**:
+  ```cmd
+  main\scripts\test.bat
+  ```
+- **Linux / macOS**:
+  ```bash
+  chmod +x main/scripts/test.sh
+  ./main/scripts/test.sh
+  ```
+- **Direct Command**:
+  ```bash
+  pytest tests -v
+  ```
+
+---
+
+## 7. API Endpoints Overview
+
+| Method | Endpoint | Description | Input / Parameters | Response |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Service health status | None | `{"status": "ok", "service": "PraanVayu"}` |
+| `GET` | `/api/cities` | List of 16 supported Indian cities | None | `List[CityItem]` |
+| `POST` | `/api/profile` | Create or update household profile | `ProfileCreate` body | `Profile` (with UUID and timestamps) |
+| `GET` | `/api/profile/{id}` | Retrieve profile by ID | Path `id` | `Profile` |
+| `GET` | `/api/aqi` | Live CPCB AQI, forecast & clean windows | Query: `lat`, `lon`, `city`, `refresh` | `AqiResponse` (with `is_stale` flag) |
+| `POST` | `/api/risk` | Deterministic personal & household risk | `RiskRequest` | `RiskResponse` (with Guardrails) |
+| `POST` | `/api/whatif` | Inhaled dose comparison between scenarios | `WhatIfRequest` | `WhatIfResponse` (doses, ratio, % reduction) |
+| `POST` | `/api/plan` | Personalized daily protection plan JSON | `PlanRequest` | `PersonalizedPlan` |
+| `POST` | `/api/chat` | Grounded multi-turn conversational follow-up | `ChatRequest` (`profile_id`, `message`) | `ChatResponse` |
+| `POST` | `/api/community-advisory`| 1-page advisory for societies and RWAs | `CommunityAdvisoryRequest` | `CommunityAdvisoryResponse` |
+
+---
+
+## 8. Assumptions Made
+1. **CPCB NAQI Standard**: Indian National Air Quality Index calculation requires linear interpolation across pollutant concentrations. PM2.5 and PM10 are the primary drivers of ambient smog; other pollutants (NO2, SO2, CO in mg/m³, O3) are converted to standard units when computing sub-indices.
+2. **Inversion Approximation**: Thermal inversion intensity is inferred from planetary boundary layer height (<250m indicates intense nocturnal/winter trapping) combined with surface wind speed (<5 km/h).
+3. **Privacy by Design**: Geographic coordinates are automatically rounded to 2 decimal places (~1.1 km precision) to protect home privacy. No personal identifying names are required.
+4. **Offline Resiliency**: If external APIs or the Gemini API are unreachable, the system automatically returns stale sensor cache and deterministic fallback plans without breaking.
+
+---
+
+## 9. Known Limitations & Next Steps for Frontend Phase
+1. **Basic UI Scope**: The current UI is built with vanilla HTML/CSS/JS without a build pipeline to ensure immediate plug-and-play simplicity.
+2. **Frontend Enhancements for Next Phase**:
+   - Modern Component Framework (React, Next.js, or Vue) with Tailwind CSS.
+   - Visual interactive 48-hour hourly AQI bar charts and diurnal inversion diagrams.
+   - Real-time geolocation detection ("Use my current location" browser API).
+   - Multi-lingual UI toggle (Hindi, Bengali, Tamil, Telugu, Marathi).
+   - Export / Print to PDF button for society RWA notices.
