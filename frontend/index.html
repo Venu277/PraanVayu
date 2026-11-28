@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PraanVayu - Urban Air Quality Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>🌬️ PraanVayu</h1>
+        <p>Grounded Urban Air Quality Guidance & Personalized Protection</p>
+      </div>
+      <div id="city-aqi-pill" class="aqi-badge aqi-Moderate hidden">
+        AQI --
+      </div>
+    </header>
+
+    <div class="grid grid-two-cols">
+      <!-- Left Column: Household Configuration Form -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>Household Profile</span>
+          </div>
+
+          <form id="profile-form">
+            <!-- City Selection -->
+            <div class="form-group">
+              <label for="city-select">City</label>
+              <select id="city-select" required>
+                <option value="">Loading cities...</option>
+              </select>
+            </div>
+
+            <!-- Current AQI Preview Box -->
+            <div id="aqi-preview" class="aqi-summary-box hidden">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                <span id="preview-category-badge" class="aqi-badge">--</span>
+                <span id="preview-pollutants" style="font-size: 0.8rem; color: var(--text-muted);">--</span>
+              </div>
+              <div id="preview-inversion" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">--</div>
+            </div>
+
+            <!-- Household Members Dynamic Section -->
+            <div class="form-group" style="margin-top: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <label style="margin-bottom: 0;">Household Members</label>
+                <button type="button" id="add-member-btn" class="btn btn-secondary" style="width: auto; padding: 0.25rem 0.6rem; font-size: 0.8rem;">
+                  + Add Member
+                </button>
+              </div>
+              <div id="members-container">
+                <!-- Member rows injected here by JS -->
+              </div>
+            </div>
+
+            <!-- Housing & Lifestyle Options -->
+            <div class="form-group">
+              <label for="home-type">Home Type</label>
+              <select id="home-type">
+                <option value="apartment">Apartment / Flat</option>
+                <option value="independent_house">Independent House</option>
+                <option value="informal_settlement">Dense / Informal Settlement</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="cooking-fuel">Primary Cooking Fuel</label>
+              <select id="cooking-fuel">
+                <option value="lpg">LPG Cylinder</option>
+                <option value="induction">Induction / Electric</option>
+                <option value="biomass">Biomass / Chulha</option>
+                <option value="other">Piped Gas / Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="commute-mode">Daily Commute Mode</label>
+              <select id="commute-mode">
+                <option value="metro">Metro / Subway</option>
+                <option value="two_wheeler">Two-Wheeler / Motorcycle</option>
+                <option value="bus">Public Bus</option>
+                <option value="car">Car (AC)</option>
+                <option value="walk">Walking</option>
+                <option value="cycle">Cycling</option>
+                <option value="wfh">Work From Home (WFH)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="commute-km">One-way Commute Distance (km)</label>
+              <input type="number" id="commute-km" value="8" min="0" max="100" step="1">
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+              <label class="checkbox-label">
+                <input type="checkbox" id="owns-purifier" checked>
+                Owns Air Purifier
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="owns-masks" checked>
+                Owns N95 Masks
+              </label>
+            </div>
+
+            <button type="submit" id="get-plan-btn" class="btn" style="margin-top: 1rem;">
+              Get My Personalized Plan
+            </button>
+          </form>
+        </div>
+
+        <!-- Grounded Follow-up Chat Box -->
+        <div class="card">
+          <div class="card-title">
+            <span>Ask PraanVayu</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Grounded Assistant</span>
+          </div>
+          <div id="chat-window" class="chat-window">
+            <div class="chat-bubble chat-bot">
+              Hello! Once your plan is generated, ask me any follow-up questions about outdoor activities, mask fit, or timing.
+            </div>
+          </div>
+          <form id="chat-form" class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="e.g. Can my child play outside at 4 PM?" required disabled>
+            <button type="submit" id="chat-send-btn" class="btn" style="width: auto;" disabled>Send</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right Column: Results & Plan Display -->
+      <div>
+        <!-- Error Banner -->
+        <div id="error-banner" class="warning-box hidden">
+          <strong>Notice:</strong> <span id="error-message"></span>
+        </div>
+
+        <!-- Initial Placeholder State -->
+        <div id="empty-state" class="card" style="text-align: center; padding: 3rem 1rem;">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">🌿</div>
+          <h2 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Your Daily Protection Plan</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 400px; margin: 0 auto;">
+            Select your city and household profile on the left to generate an air quality plan tailored to your family's health and lifestyle.
+          </p>
+        </div>
+
+        <!-- Plan Results Container -->
+        <div id="plan-results" class="hidden">
+          <!-- Stale Cache Warning -->
+          <div id="stale-banner" class="stale-warning hidden">
+            <span>⚠️ Live sensor data temporarily unavailable. Displaying cached data from <strong id="stale-age">--</strong> mins ago.</span>
+          </div>
+
+          <!-- Summary & Risk Header -->
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+              <span id="plan-risk-badge" class="aqi-badge">--</span>
+              <span id="plan-aqi-tag" style="font-size: 0.85rem; font-weight: 600;">--</span>
+            </div>
+            <h3 id="plan-risk-headline" style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">--</h3>
+            <p id="plan-summary" style="font-size: 0.9rem; color: #334155;"></p>
+          </div>
+
+          <!-- Day Plan Timeline -->
+          <div class="card">
+            <div class="card-title">Daily Activity Timeline</div>
+            <div id="timeline-container">
+              <!-- Timeline items injected here -->
+            </div>
+          </div>
+
+          <!-- Indoor Actions -->
+          <div class="card">
+            <div class="card-title">High-Impact Indoor Actions</div>
+            <div id="indoor-actions-container">
+              <!-- Indoor action cards injected here -->
+            </div>
+          </div>
+
+          <!-- Sustainable Swaps -->
+          <div class="card">
+            <div class="card-title">Sustainable Daily Swaps</div>
+            <div id="swaps-container">
+              <!-- Swap cards injected here -->
+            </div>
+          </div>
+
+          <!-- Community Actions & Warning Signs -->
+          <div class="card">
+            <div class="card-title">Community Measures & Medical Warnings</div>
+            <div style="margin-bottom: 1rem;">
+              <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">Community & Society Actions</h4>
+              <ul id="community-actions-list" style="padding-left: 1.25rem; font-size: 0.85rem; color: #334155;"></ul>
+            </div>
+            <div class="warning-box" style="margin-bottom: 0;">
+              <strong>⚠️ Seek Immediate Medical Attention If Experiencing:</strong>
+              <ul id="warning-signs-list"></ul>
+            </div>
+            <div class="disclaimer-box" id="plan-disclaimer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
