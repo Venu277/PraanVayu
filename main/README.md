@@ -55,11 +55,25 @@ praanvayu/
 │   ├── impact_table.json     # Evidence-based intervention reduction ranges
 │   ├── member_rules.json     # Canonical age bands & condition validation rules
 │   └── prompts/              # System, plan, and chat prompt templates
-├── frontend/                 # Minimal, framework-free UI (no build step)
-│   ├── api.js                # Reusable API communication client
-│   ├── app.js                # Reactive DOM management & form handling
-│   ├── index.html            # Main web layout
-│   └── styles.css            # Responsive styles and CPCB color palette
+├── frontend/                 # Dark neumorphic frontend (framework-free, no build step)
+│   ├── index.html            # Landing page (hero, live stats, bento, comparison, FAQ)
+│   ├── dashboard.html        # Dashboard (centered input panel, plan results bento, chatbot)
+│   ├── DESIGN.md             # Extracted design tokens & reference analysis
+│   ├── css/
+│   │   ├── tokens.css        # CSS variables (colors, neumorphic shadows, radii, typography)
+│   │   ├── base.css          # CSS reset, Google Fonts (Onest, Instrument Serif), utilities
+│   │   ├── components.css    # Cards, buttons, inset inputs, chips, segmented controls, badges
+│   │   ├── landing.css       # Landing page sections, nav, marquee, parallax, accordions
+│   │   └── dashboard.css     # Centered input panel, results bento grid, morphing chatbot
+│   ├── js/
+│   │   ├── api.js            # Modular async API client (/api/*)
+│   │   ├── icons.js          # Lucide-style thin-stroke SVG icon library
+│   │   ├── motion.js         # Scroll reveals, count-up animation, parallax, FAQ accordion
+│   │   ├── members.js        # Canonical age bands, dynamic condition chips, validation
+│   │   ├── dashboard.js      # Dashboard controller, live AQI readout, what-if, advisory
+│   │   └── chat.js           # Expandable floating chatbot controller & message stream
+│   └── assets/
+│       └── images/           # Atmospheric dusk skylines & CTA landscapes (hero-dusk, cta-dusk)
 ├── main/                     # Application entry point & orchestration
 │   ├── config.py             # Settings loader from .env
 │   ├── docs/PLAN.md          # Multi-step architecture and execution roadmap
@@ -243,11 +257,49 @@ To prevent impossible medical and demographic combinations (e.g. pregnancy in in
 
 ---
 
-## 10. Known Limitations & Next Steps for Frontend Phase
-1. **Basic UI Scope**: The current UI is built with vanilla HTML/CSS/JS without a build pipeline to ensure immediate plug-and-play simplicity.
-2. **Frontend Enhancements for Next Phase**:
-   - Modern Component Framework (React, Next.js, or Vue) with Tailwind CSS.
-   - Visual interactive 48-hour hourly AQI bar charts and diurnal inversion diagrams.
-   - Real-time geolocation detection ("Use my current location" browser API).
-   - Multi-lingual UI toggle (Hindi, Bengali, Tamil, Telugu, Marathi).
-   - Export / Print to PDF button for society RWA notices.
+## 10. Frontend Architecture (Phase 2)
+
+PraanVayu ships a clean, dark neumorphic design inspired by atmospheric dusk landscapes and the [Nouva](https://nouva-template.framer.website/) aesthetic, built entirely with vanilla HTML5, CSS3 custom properties, and modern modular ES6 JavaScript without any bundler or build step.
+
+### Key Capabilities
+1. **Landing Page (`/`)**:
+   - Floating sticky navigation with neumorphic backdrop blur on scroll.
+   - Atmospheric hero with two-tone typography, serif italic emphasis, and slow parallax dusk city skyline.
+   - Live CPCB NAQI stats strip for Delhi NCR, Mumbai, and Bengaluru with real count-up animations.
+   - 3-step "How it works" bento cards featuring pure CSS mini-UIs.
+   - 6-card features bento grid with mixed column spans.
+   - Side-by-side "Grounded, not guessed" comparison block against generic AQI apps.
+   - Dual-row auto-scrolling "Ask anything" question marquee (pauses on hover).
+   - Interactive FAQ accordion and medical disclaimer footer.
+2. **Dashboard (`/dashboard`)**:
+   - Centered raised neumorphic panel (`max-width: 780px`) with inset inputs.
+   - Searchable city dropdown with instant live AQI readout and cleanest upcoming window hint.
+   - Dynamic household member management: canonical bands (`child`, `teen`, `adult`, `elder`), dynamic condition chips, infant under-5 toggle, auto-numbering display labels, optional cosmetic nicknames, and 1–12 household member limits.
+   - Segmented lifestyle toggles (home type, cooking fuel, commute mode, distance, HEPA purifier, N95 masks, WFH, language).
+   - Staged progress bar loader ("Reading live air data" → "Checking household risk" → "Writing plan").
+3. **Plan Results Bento Grid**:
+   - Smooth-scrolled into view below the panel.
+   - Live AQI Hero card with CPCB category badge, pollutants, and cleanest window.
+   - Household & member vulnerability assessment with individual member safety badges.
+   - Hour-by-hour diurnal protection timeline.
+   - Evidence-based indoor interventions with cost, confidence, and quantitative impact ranges.
+   - Low-effort sustainable habit swaps.
+   - Interactive What-If Inhaled Dose Comparison simulator with dual visual meter.
+   - 1-page Society & RWA Advisory notice generator with instant clipboard copy.
+   - Clinical emergency warning signs and official medical disclaimer.
+4. **Expandable Chatbot**:
+   - 56px circular floating action button in the bottom-right corner.
+   - Smooth morph/scale transition into a 380x560px desktop panel (full-height sheet on mobile).
+   - Grounded conversational Q&A via `/api/chat` with typing indicator and disclaimer.
+   - Keyboard accessible with focus trapping (auto-focus on open, returns to button on close) and Esc key collapse.
+5. **Accessibility & Reduced Motion**:
+   - Strict dark mode with WCAG AAA contrast (18.5:1 text-to-canvas).
+   - Focus ring outline on interactive elements (`:focus-visible`).
+   - Full support for `prefers-reduced-motion` (disables parallax, count-up numbers, and marquee animations).
+
+---
+
+## 11. Known Limitations & Next Steps
+1. **Multi-lingual Translation**: While Hindi option is present in the schema, full multi-lingual UI strings (Bengali, Tamil, Telugu, Marathi) can be expanded in subsequent localization passes.
+2. **Native Geolocation**: Add browser `navigator.geolocation` one-click "Detect my city" button.
+3. **PDF Export**: Print-optimized stylesheet for 1-page society RWA notice printouts.
