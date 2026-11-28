@@ -1,0 +1,101 @@
+{
+  "version": "1.0",
+  "disclaimer": "Emergency rule-based guardrails. In case of acute breathing distress, wheezing, or chest pain, seek immediate emergency medical care.",
+  "levels": {
+    "Good": {
+      "level": "Good",
+      "outdoor_exercise_allowed": true,
+      "ventilation_allowed": true,
+      "mask_required": false,
+      "vulnerable_outdoor_allowed": true,
+      "mandatory_precautions": [
+        "Normal outdoor activities are safe for all groups.",
+        "Maintain normal home ventilation."
+      ],
+      "prohibited_actions": []
+    },
+    "Satisfactory": {
+      "level": "Satisfactory",
+      "outdoor_exercise_allowed": true,
+      "ventilation_allowed": true,
+      "mask_required": false,
+      "vulnerable_outdoor_allowed": true,
+      "mandatory_precautions": [
+        "Unusually sensitive individuals should monitor for minor irritation.",
+        "Outdoor activities remain safe for the general population."
+      ],
+      "prohibited_actions": []
+    },
+    "Moderate": {
+      "level": "Moderate",
+      "outdoor_exercise_allowed": true,
+      "ventilation_allowed": true,
+      "mask_required": false,
+      "vulnerable_outdoor_allowed": false,
+      "mandatory_precautions": [
+        "Vulnerable members (children under 5, elderly, asthmatics) should limit prolonged outdoor exertion.",
+        "Keep windows closed during peak morning traffic/smog hours."
+      ],
+      "prohibited_actions": [
+        "Vulnerable individuals should avoid heavy outdoor cardio."
+      ]
+    },
+    "Poor": {
+      "level": "Poor",
+      "outdoor_exercise_allowed": false,
+      "ventilation_allowed": false,
+      "mask_required": true,
+      "vulnerable_outdoor_allowed": false,
+      "mandatory_precautions": [
+        "Everyone should wear a well-fitted N95/FFP2 mask when outdoors for extended periods.",
+        "Shift workouts and exercise indoors.",
+        "Keep windows and doors closed during smog peaks; use wet mopping rather than dry sweeping.",
+        "Children under 5 and seniors should avoid unnecessary outdoor exposure."
+      ],
+      "prohibited_actions": [
+        "No outdoor strenuous exercise or jogging for anyone.",
+        "No open burning of garden leaves, trash, or solid fuel."
+      ]
+    },
+    "Very Poor": {
+      "level": "Very Poor",
+      "outdoor_exercise_allowed": false,
+      "ventilation_allowed": false,
+      "mask_required": true,
+      "vulnerable_outdoor_allowed": false,
+      "mandatory_precautions": [
+        "Strictly avoid all outdoor exercise.",
+        "Vulnerable members (asthma, heart condition, pregnancy, children, elderly) must stay indoors.",
+        "Mandatory well-fitted N95/FFP2 mask for any outdoor stepping out.",
+        "Run HEPA air purifiers in sealed rooms, especially during sleep hours.",
+        "Avoid dry sweeping and incense/dhoop burning indoors."
+      ],
+      "prohibited_actions": [
+        "Strictly NO outdoor exercise, running, or outdoor sports.",
+        "No opening windows during morning and evening inversion hours.",
+        "No biomass or unvented indoor combustion."
+      ]
+    },
+    "Severe": {
+      "level": "Severe",
+      "outdoor_exercise_allowed": false,
+      "ventilation_allowed": false,
+      "mask_required": true,
+      "vulnerable_outdoor_allowed": false,
+      "mandatory_precautions": [
+        "Health emergency: all individuals should stay indoors as much as possible.",
+        "Children, pregnant women, elderly, and those with respiratory/cardiac conditions must remain strictly indoors.",
+        "Seal door and window gaps with draft stoppers or damp towels.",
+        "Run HEPA air purifiers or DIY box-fan filters continuously in occupied rooms.",
+        "Mandatory N95/FFP2 mask even for short trips outdoors.",
+        "Keep emergency inhalers and medications readily accessible."
+      ],
+      "prohibited_actions": [
+        "Strictly NO outdoor exercise or prolonged outdoor activity under any circumstances.",
+        "Do NOT open windows.",
+        "Do NOT engage in outdoor physical work without high-grade respiratory protection.",
+        "Strictly NO burning of waste, leaves, biomass, or incense."
+      ]
+    }
+  }
+}

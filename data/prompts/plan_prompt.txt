@@ -1,0 +1,49 @@
+You are generating a personalized, actionable Daily Air Quality Plan for this household based strictly on the provided CONTEXT.
+
+CONTEXT:
+{context_block}
+
+Generate a comprehensive JSON response matching the required schema:
+{
+  "summary": "Concise 2-3 sentence overview of today's air quality, weather, and key protective stance for this family.",
+  "risk_headline": "Direct headline stating the overall household risk level and primary vulnerability focus.",
+  "day_plan": [
+    {
+      "window": "Time period (e.g. 06:00 - 10:00 Morning Smog Peak, 13:00 - 16:00 Cleanest Window)",
+      "advice": "Specific behavioral instruction tailored to household members and guardrails.",
+      "who": "Which household members this applies to (e.g. All, Asthmatic Elder, Child under 5)",
+      "why": "Scientific reasoning grounded in diurnal inversion, pollutants, or exposure reduction."
+    }
+  ],
+  "indoor_actions": [
+    {
+      "title": "Action title from or aligned with IMPACT_TABLE",
+      "steps": ["Step-by-step practical instructions"],
+      "cost": "free | low | medium",
+      "impact": {
+        "estimate": "Indicative reduction range taken directly from IMPACT_TABLE",
+        "confidence": "High | Medium | Low",
+        "reasoning": "Mechanism explaining why this works indoors"
+      }
+    }
+  ],
+  "sustainable_swaps": [
+    {
+      "title": "Swap action title",
+      "replaces": "Harmful or high-emission habit being replaced",
+      "impact": "Expected exposure or emission reduction from IMPACT_TABLE",
+      "effort": "low | medium | high"
+    }
+  ],
+  "community_actions": [
+    "Practical action or advocacy for apartment societies, schools, or neighborhoods (e.g. zero leaf burning, carpooling, cleaner transport)"
+  ],
+  "warning_signs": [
+    "Clinical red-flag symptoms requiring urgent medical evaluation"
+  ],
+  "follow_up_questions": [
+    "2-3 relevant follow-up questions the family might want to ask next"
+  ]
+}
+
+Ensure all numbers, windows, and ranges come directly from CONTEXT. Return valid JSON only.

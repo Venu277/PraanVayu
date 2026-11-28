@@ -1,0 +1,114 @@
+[
+  {
+    "id": "delhi",
+    "name": "Delhi",
+    "state": "Delhi",
+    "lat": 28.61,
+    "lon": 77.21
+  },
+  {
+    "id": "mumbai",
+    "name": "Mumbai",
+    "state": "Maharashtra",
+    "lat": 19.07,
+    "lon": 72.88
+  },
+  {
+    "id": "bengaluru",
+    "name": "Bengaluru",
+    "state": "Karnataka",
+    "lat": 12.97,
+    "lon": 77.59
+  },
+  {
+    "id": "kolkata",
+    "name": "Kolkata",
+    "state": "West Bengal",
+    "lat": 22.57,
+    "lon": 88.36
+  },
+  {
+    "id": "chennai",
+    "name": "Chennai",
+    "state": "Tamil Nadu",
+    "lat": 13.08,
+    "lon": 80.27
+  },
+  {
+    "id": "hyderabad",
+    "name": "Hyderabad",
+    "state": "Telangana",
+    "lat": 17.38,
+    "lon": 78.48
+  },
+  {
+    "id": "ahmedabad",
+    "name": "Ahmedabad",
+    "state": "Gujarat",
+    "lat": 23.02,
+    "lon": 72.57
+  },
+  {
+    "id": "pune",
+    "name": "Pune",
+    "state": "Maharashtra",
+    "lat": 18.52,
+    "lon": 73.85
+  },
+  {
+    "id": "lucknow",
+    "name": "Lucknow",
+    "state": "Uttar Pradesh",
+    "lat": 26.85,
+    "lon": 80.95
+  },
+  {
+    "id": "kanpur",
+    "name": "Kanpur",
+    "state": "Uttar Pradesh",
+    "lat": 26.45,
+    "lon": 80.33
+  },
+  {
+    "id": "patna",
+    "name": "Patna",
+    "state": "Bihar",
+    "lat": 25.60,
+    "lon": 85.14
+  },
+  {
+    "id": "jaipur",
+    "name": "Jaipur",
+    "state": "Rajasthan",
+    "lat": 26.91,
+    "lon": 75.79
+  },
+  {
+    "id": "chandigarh",
+    "name": "Chandigarh",
+    "state": "Punjab & Haryana",
+    "lat": 30.73,
+    "lon": 76.78
+  },
+  {
+    "id": "varanasi",
+    "name": "Varanasi",
+    "state": "Uttar Pradesh",
+    "lat": 25.32,
+    "lon": 82.97
+  },
+  {
+    "id": "gurugram",
+    "name": "Gurugram",
+    "state": "Haryana",
+    "lat": 28.46,
+    "lon": 77.03
+  },
+  {
+    "id": "noida",
+    "name": "Noida",
+    "state": "Uttar Pradesh",
+    "lat": 28.53,
+    "lon": 77.39
+  }
+]

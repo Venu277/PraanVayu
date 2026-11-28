@@ -1,0 +1,138 @@
+{
+  "disclaimer": "Indicative ranges, verify against WHO/CPCB/EPA guidance. Indicative effect estimates reflect typical household exposure reduction ranges and do not constitute certified clinical warranties.",
+  "actions": [
+    {
+      "id": "hepa_purifier",
+      "title": "HEPA Air Purifier (True HEPA H13/H14)",
+      "mechanism": "Mechanical filtration forces room air through dense fiberglass mesh, trapping >=99.97% of PM2.5 and ultrafine particles.",
+      "indicative_effect_range": "50% - 85% indoor PM2.5 reduction in closed room",
+      "reduction_min_pct": 50,
+      "reduction_max_pct": 85,
+      "confidence": "High",
+      "cost": "medium",
+      "effort": "low",
+      "category": "indoor_air"
+    },
+    {
+      "id": "closing_windows_peak",
+      "title": "Closing Windows During Peak Pollution / Inversion Hours",
+      "mechanism": "Prevents outdoor particulate ingress during early morning and late evening thermal inversion when ground-level concentrations peak.",
+      "indicative_effect_range": "30% - 60% reduction in indoor infiltration spikes",
+      "reduction_min_pct": 30,
+      "reduction_max_pct": 60,
+      "confidence": "High",
+      "cost": "free",
+      "effort": "low",
+      "category": "ventilation"
+    },
+    {
+      "id": "n95_mask",
+      "title": "Certified N95 / FFP2 Respiratory Mask",
+      "mechanism": "Electrostatic and mechanical filtration of inhaled air with tight facial perimeter seal, filtering fine particulates.",
+      "indicative_effect_range": "80% - 95% personal inhaled PM2.5 reduction (dependent on fit)",
+      "reduction_min_pct": 80,
+      "reduction_max_pct": 95,
+      "confidence": "High",
+      "cost": "low",
+      "effort": "low",
+      "category": "personal_protection"
+    },
+    {
+      "id": "shift_exercise_window",
+      "title": "Shifting Exercise to Cleanest Daylight Window",
+      "mechanism": "Taking advantage of daytime solar heating which expands the atmospheric boundary layer, dispersing stagnant ground pollutants.",
+      "indicative_effect_range": "35% - 70% lower inhaled dose compared to dawn/dusk peaks",
+      "reduction_min_pct": 35,
+      "reduction_max_pct": 70,
+      "confidence": "High",
+      "cost": "free",
+      "effort": "medium",
+      "category": "lifestyle"
+    },
+    {
+      "id": "wet_mopping",
+      "title": "Wet Mopping instead of Dry Sweeping",
+      "mechanism": "Binds settled dust and particulate matter to moisture, preventing indoor re-suspension caused by broom bristles.",
+      "indicative_effect_range": "20% - 40% reduction in resuspendable coarse/fine indoor dust",
+      "reduction_min_pct": 20,
+      "reduction_max_pct": 40,
+      "confidence": "High",
+      "cost": "free",
+      "effort": "low",
+      "category": "indoor_hygiene"
+    },
+    {
+      "id": "public_transit_swap",
+      "title": "Metro or Air-Filtered Bus Instead of Solo Two-Wheeler / Open Commute",
+      "mechanism": "Reduces direct street-level tailpipe exhaust exposure; metro stations and enclosed AC buses maintain lower ambient PM concentrations.",
+      "indicative_effect_range": "40% - 70% reduction in commute particulate inhalation dose",
+      "reduction_min_pct": 40,
+      "reduction_max_pct": 70,
+      "confidence": "Medium",
+      "cost": "low",
+      "effort": "medium",
+      "category": "sustainable_swap"
+    },
+    {
+      "id": "clean_cooking_fuel",
+      "title": "Induction or Electric Cooking Instead of Biomass / Unvented Gas",
+      "mechanism": "Eliminates in-home combustion byproducts (NO2, CO, soot) directly at source without producing volatile aerosols.",
+      "indicative_effect_range": "60% - 90% reduction in indoor kitchen combustion PM and toxic gases",
+      "reduction_min_pct": 60,
+      "reduction_max_pct": 90,
+      "confidence": "High",
+      "cost": "medium",
+      "effort": "medium",
+      "category": "source_control"
+    },
+    {
+      "id": "zero_waste_burning",
+      "title": "Eliminate Garden Waste & Trash Burning in Neighborhood",
+      "mechanism": "Stops local ground-level toxic open smoldering of wet biomass and plastics which emit dense dioxins, PAHs, and PM2.5.",
+      "indicative_effect_range": "Neighborhood hotspot reduction of 30% - 70% peak local smoke",
+      "reduction_min_pct": 30,
+      "reduction_max_pct": 70,
+      "confidence": "High",
+      "cost": "free",
+      "effort": "medium",
+      "category": "community_action"
+    },
+    {
+      "id": "seal_draft_gaps",
+      "title": "Sealing Door and Window Gaps (Weatherstripping / Draft Stoppers)",
+      "mechanism": "Reduces building envelope air leakage rate (ACH), restricting outdoor ambient smog from seeping into living and sleeping areas.",
+      "indicative_effect_range": "20% - 35% reduction in passive unpurified indoor infiltration",
+      "reduction_min_pct": 20,
+      "reduction_max_pct": 35,
+      "confidence": "Medium",
+      "cost": "low",
+      "effort": "low",
+      "category": "home_hardening"
+    },
+    {
+      "id": "diy_box_fan_filter",
+      "title": "DIY Box-Fan Filter (Corsi-Rosenthal Box / MERV13)",
+      "mechanism": "Low-cost high-volume air filtration constructed by sealing MERV-13/HEPA furnace filters to a standard box fan.",
+      "indicative_effect_range": "40% - 75% indoor PM2.5 reduction in enclosed room",
+      "reduction_min_pct": 40,
+      "reduction_max_pct": 75,
+      "confidence": "High",
+      "cost": "low",
+      "effort": "medium",
+      "category": "indoor_air"
+    },
+    {
+      "id": "houseplants",
+      "title": "Indoor Houseplants (Areca Palm, Snake Plant, Spider Plant)",
+      "mechanism": "Phytoremediation biofiltration through stomata and root rhizosphere microbes.",
+      "indicative_effect_range": "Under 2% - 5% PM2.5 reduction in real-world ventilated rooms",
+      "reduction_min_pct": 2,
+      "reduction_max_pct": 5,
+      "confidence": "Low",
+      "cost": "low",
+      "effort": "low",
+      "category": "indoor_air",
+      "notes": "Weak effect on PM2.5 in real domestic rooms; primarily psychological and trace VOC absorption under controlled lab conditions. Do NOT rely on plants for particulate smog protection."
+    }
+  ]
+}
