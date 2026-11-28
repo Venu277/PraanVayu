@@ -1,11 +1,12 @@
 /* ==========================================================================
-   PraanVayu Dashboard Styles
+   PraanVayu Dashboard Styles & Results Bento Grid
    ========================================================================== */
 
 .dashboard-header {
   border-bottom: 1px solid var(--border-subtle);
   background: rgba(14, 19, 29, 0.7);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -21,4 +22,149 @@
     line-height: 1.35;
     text-align: center;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Results Bento Layout
+   -------------------------------------------------------------------------- */
+.results-header-box {
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.results-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+/* Timeline Cards */
+.timeline-card {
+  position: relative;
+  padding-left: 28px;
+  margin-bottom: 20px;
+  border-left: 2px solid var(--border-medium);
+}
+
+.timeline-card::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--accent-amber);
+  box-shadow: 0 0 10px var(--accent-amber-glow);
+}
+
+.timeline-card:last-child {
+  margin-bottom: 0;
+}
+
+.timeline-window-badge {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--accent-amber);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+/* Impact & Action Blocks */
+.impact-box {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-top: 14px;
+}
+
+.impact-metric {
+  font-size: 16px;
+  font-weight: 700;
+  color: #10B981;
+}
+
+/* Interactive What-If Box */
+.whatif-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.whatif-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.whatif-bar-label {
+  font-size: 12px;
+  width: 120px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.whatif-bar-track {
+  flex: 1;
+  height: 12px;
+  background: var(--bg-surface-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-inset-sm);
+  overflow: hidden;
+  position: relative;
+}
+
+.whatif-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.6s var(--ease-out-cubic);
+}
+
+.whatif-bar-fill.scenario-a {
+  background: linear-gradient(90deg, #EF4444, #F97316);
+}
+
+.whatif-bar-fill.scenario-b {
+  background: linear-gradient(90deg, #10B981, #34D399);
+}
+
+.whatif-value {
+  font-size: 12px;
+  font-weight: 600;
+  width: 70px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Advisory Box */
+.advisory-modal-content {
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+/* Member Risk Table */
+.member-risk-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
