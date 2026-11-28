@@ -31,6 +31,14 @@
   --accent-amber-subtle: rgba(224, 161, 90, 0.12);
   --accent-amber-border: rgba(224, 161, 90, 0.40);
 
+  /* Accent - Sage Green (Atmospheric Botanical Accent) */
+  --accent-sage: #9BB89A;
+  --accent-sage-hover: #AFD2AE;
+  --accent-sage-subtle: rgba(155, 184, 154, 0.14);
+  --accent-sage-border: rgba(155, 184, 154, 0.38);
+  --accent-sage-glow: rgba(155, 184, 154, 0.28);
+  --accent-sage-btn: 0 4px 20px rgba(155, 184, 154, 0.32);
+
   /* CPCB AQI Semantic Color System */
   --aqi-good: #10B981;
   --aqi-good-bg: rgba(16, 185, 129, 0.12);

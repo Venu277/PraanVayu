@@ -1,6 +1,97 @@
 /* ==========================================================================
-   PraanVayu Landing Page Styles
+   PraanVayu Landing Page Styles & Sage Green Palette
+   Harmonized with Dashboard: Replaces ochre/yellow font & accents with Sage Green (#9BB89A)
    ========================================================================== */
+
+:root {
+  /* Sage Green Theme Tokens for Homepage */
+  --accent-sage: #9BB89A;
+  --accent-sage-hover: #AFD2AE;
+  --accent-sage-subtle: rgba(155, 184, 154, 0.14);
+  --accent-sage-border: rgba(155, 184, 154, 0.38);
+  --accent-sage-glow: rgba(155, 184, 154, 0.28);
+  --accent-sage-btn: 0 4px 20px rgba(155, 184, 154, 0.32);
+
+  /* Override accent tokens on landing page so all ochre gold font & accents become sage green */
+  --accent-amber: var(--accent-sage);
+  --accent-amber-hover: var(--accent-sage-hover);
+  --accent-amber-glow: var(--accent-sage-glow);
+  --accent-amber-subtle: var(--accent-sage-subtle);
+  --accent-amber-border: var(--accent-sage-border);
+  --shadow-amber-btn: var(--accent-sage-btn);
+  --shadow-amber-glow: 0 0 32px var(--accent-sage-glow);
+  --border-focus: var(--accent-sage);
+}
+
+/* --------------------------------------------------------------------------
+   Sage Green Typography & Font Overrides for Homepage
+   -------------------------------------------------------------------------- */
+.serif-accent {
+  color: var(--accent-sage) !important;
+}
+
+.eyebrow {
+  color: var(--accent-sage) !important;
+}
+
+.eyebrow::before {
+  color: var(--accent-sage) !important;
+}
+
+.text-amber {
+  color: var(--accent-sage) !important;
+}
+
+.badge-amber {
+  background-color: var(--accent-sage-subtle) !important;
+  color: var(--accent-sage) !important;
+  border-color: var(--accent-sage-border) !important;
+}
+
+.chip.selected, .chip[aria-pressed="true"] {
+  color: var(--accent-sage) !important;
+  border-color: var(--accent-sage-border) !important;
+  background-color: var(--accent-sage-subtle) !important;
+}
+
+.how-card-step {
+  color: var(--accent-sage) !important;
+}
+
+.scroll-cue:hover {
+  color: var(--accent-sage) !important;
+}
+
+.faq-item.is-open .faq-trigger .faq-icon {
+  color: var(--accent-sage) !important;
+}
+
+.nav-logo .logo-mark {
+  background: linear-gradient(135deg, var(--accent-sage) 0%, #769E75 100%) !important;
+  box-shadow: 0 0 14px var(--accent-sage-glow) !important;
+}
+
+.btn-accent {
+  background: linear-gradient(135deg, var(--accent-sage) 0%, #769E75 100%) !important;
+  color: #080C12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: var(--accent-sage-btn) !important;
+}
+
+.btn-accent:hover {
+  background: linear-gradient(135deg, var(--accent-sage-hover) 0%, #87AB86 100%) !important;
+  box-shadow: 0 6px 24px rgba(155, 184, 154, 0.45) !important;
+}
+
+.card-amber-glow {
+  border-color: var(--accent-sage-border) !important;
+  box-shadow: var(--shadow-raised), 0 0 30px var(--accent-sage-glow) !important;
+}
+
+.comp-column.praanvayu-col {
+  border-color: var(--accent-sage-border) !important;
+  box-shadow: var(--shadow-raised), 0 0 32px var(--accent-sage-glow) !important;
+}
 
 /* --------------------------------------------------------------------------
    1. Sticky Floating Nav
