@@ -143,6 +143,12 @@ textarea:focus {
   background: var(--primary-hover);
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .btn-secondary {
   background: #f1f5f9;
   color: var(--text-main);
@@ -180,7 +186,32 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.5rem;
+}
+
+.member-display-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--primary);
+  min-width: 65px;
+}
+
+.under5-box {
+  background: #eff6ff;
+  border: 1px dashed #bfdbfe;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: #1e40af;
+}
+
+.validation-error {
+  color: var(--danger);
+  font-size: 0.8rem;
+  margin-top: 0.35rem;
+  font-weight: 600;
 }
 
 .conditions-grid {

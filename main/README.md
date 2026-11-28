@@ -32,6 +32,7 @@ praanvayu/
 │   ├── api/                  # FastAPI routers
 │   │   ├── aqi_routes.py     # /api/aqi
 │   │   ├── city_routes.py    # /api/cities
+│   │   ├── member_rules_routes.py # /api/member-rules
 │   │   ├── plan_routes.py    # /api/plan, /api/chat, /api/community-advisory
 │   │   ├── profile_routes.py # /api/profile
 │   │   └── risk_routes.py    # /api/risk, /api/whatif
@@ -52,6 +53,7 @@ praanvayu/
 │   ├── cpcb_breakpoints.json # Official CPCB NAQI breakpoints
 │   ├── guardrails.json       # Non-negotiable activity rules per risk tier
 │   ├── impact_table.json     # Evidence-based intervention reduction ranges
+│   ├── member_rules.json     # Canonical age bands & condition validation rules
 │   └── prompts/              # System, plan, and chat prompt templates
 ├── frontend/                 # Minimal, framework-free UI (no build step)
 │   ├── api.js                # Reusable API communication client
@@ -187,6 +189,7 @@ Run the complete automated test suite (unit tests, integration tests, mock tests
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service health status | None | `{"status": "ok", "service": "PraanVayu"}` |
 | `GET` | `/api/cities` | List of 16 supported Indian cities | None | `List[CityItem]` |
+| `GET` | `/api/member-rules` | Canonical age bands & allowed conditions matrix | None | `MemberRulesData` |
 | `POST` | `/api/profile` | Create or update household profile | `ProfileCreate` body | `Profile` (with UUID and timestamps) |
 | `GET` | `/api/profile/{id}` | Retrieve profile by ID | Path `id` | `Profile` |
 | `GET` | `/api/aqi` | Live CPCB AQI, forecast & clean windows | Query: `lat`, `lon`, `city`, `refresh` | `AqiResponse` (with `is_stale` flag) |
@@ -198,7 +201,41 @@ Run the complete automated test suite (unit tests, integration tests, mock tests
 
 ---
 
-## 8. Assumptions Made
+## 8. Household Demographics & Member Validation Rules
+
+To prevent impossible medical and demographic combinations (e.g. pregnancy in infants or elders, occupational exposure for children), PraanVayu enforces a single source of truth defined in `/data/member_rules.json` and exposed via `GET /api/member-rules`.
+
+### Canonical Age Bands & Condition Matrix
+
+| Age Band ID | Label | Age Range | Allowed Conditions | Sub-fields |
+| :--- | :--- | :--- | :--- | :--- |
+| `child` | Child | 0 – 12 years | Asthma (`asthma`), Heart condition (`heart_condition`) | `under_5` (boolean, "Younger than 5 years") |
+| `teen` | Teen | 13 – 18 years | Asthma (`asthma`), Heart condition (`heart_condition`) | None |
+| `adult` | Adult | 19 – 64 years | Asthma (`asthma`), COPD (`copd`), Heart condition (`heart_condition`), Pregnancy (`pregnancy`), Outdoor worker (`outdoor_worker`) | None |
+| `elder` | Elder | 65+ years | Asthma (`asthma`), COPD (`copd`), Heart condition (`heart_condition`), Outdoor worker (`outdoor_worker`) | None |
+
+### Key Validation & Sensitivity Rules
+1. **Pregnancy Constraint**: Pregnancy is allowed **strictly** for adult members (19–64 yrs).
+2. **Pediatric & Teen Protection**: COPD and Outdoor worker are **forbidden** for children (0–12 yrs) and teens (13–18 yrs).
+3. **Under-5 Sensitivity**: The `under_5` boolean flag is valid **only** for `child` members. The risk engine assigns +1 vulnerability level for children under 5.
+4. **Deterministic Sensitivity Logic**:
+   - Healthy children (0–12 yrs) and teens (13–18 yrs) have a baseline vulnerability score of 0. They are treated as sensitive **only** through documented vulnerabilities (`under_5` flag or diagnosed asthma/heart conditions).
+   - Elders (65+) receive a baseline +1 age vulnerability.
+   - Medical conditions (`asthma`, `copd`, `heart_condition`, `pregnancy`) each add +1 vulnerability (total medical/age vulnerability is capped at +2).
+   - High exposure (`outdoor_worker` / long commute) adds +1 vulnerability.
+5. **Household Limits & Identity**:
+   - Households must have between 1 and 12 members.
+   - Display labels are auto-generated from the band and order (`Adult 1`, `Child 1`, `Elder 1`).
+   - Members may have an optional cosmetic `nickname` (max 20 characters), which never overrides demographic logic.
+6. **Frontend Dynamic Reactivity**:
+   - Changing a member's age band in the UI immediately unchecks and strips any disallowed conditions and resets `under_5` if transitioning away from `child`.
+   - The UI disables removing the last remaining member to enforce the minimum household size.
+7. **Legacy Migration**:
+   - Profiles stored with legacy band names (`under_12`, `12_to_18`, `18_to_65`, `over_65`) are automatically migrated upon read, dropping any conflicting conditions.
+
+---
+
+## 9. Assumptions Made
 1. **CPCB NAQI Standard**: Indian National Air Quality Index calculation requires linear interpolation across pollutant concentrations. PM2.5 and PM10 are the primary drivers of ambient smog; other pollutants (NO2, SO2, CO in mg/m³, O3) are converted to standard units when computing sub-indices.
 2. **Inversion Approximation**: Thermal inversion intensity is inferred from planetary boundary layer height (<250m indicates intense nocturnal/winter trapping) combined with surface wind speed (<5 km/h).
 3. **Privacy by Design**: Geographic coordinates are automatically rounded to 2 decimal places (~1.1 km precision) to protect home privacy. No personal identifying names are required.
@@ -206,7 +243,7 @@ Run the complete automated test suite (unit tests, integration tests, mock tests
 
 ---
 
-## 9. Known Limitations & Next Steps for Frontend Phase
+## 10. Known Limitations & Next Steps for Frontend Phase
 1. **Basic UI Scope**: The current UI is built with vanilla HTML/CSS/JS without a build pipeline to ensure immediate plug-and-play simplicity.
 2. **Frontend Enhancements for Next Phase**:
    - Modern Component Framework (React, Next.js, or Vue) with Tailwind CSS.

@@ -1,5 +1,6 @@
 /**
  * PraanVayu Frontend Application Logic
+ * Single Source of Truth for Age Bands and Dynamic Member Rules.
  */
 import { api } from "./api.js";
 
@@ -8,6 +9,21 @@ let state = {
   selectedCity: null,
   activeProfileId: null,
   memberCounter: 0,
+  memberRules: {
+    age_bands: [
+      { id: "child", label: "Child (0-12 yrs)", allowed_conditions: ["asthma", "heart_condition"] },
+      { id: "teen",  label: "Teen (13-18 yrs)", allowed_conditions: ["asthma", "heart_condition"] },
+      { id: "adult", label: "Adult (19-64 yrs)", allowed_conditions: ["asthma", "copd", "heart_condition", "pregnancy", "outdoor_worker"] },
+      { id: "elder", label: "Elder (65+ yrs)", allowed_conditions: ["asthma", "copd", "heart_condition", "outdoor_worker"] }
+    ],
+    conditions: {
+      asthma: "Asthma",
+      copd: "COPD",
+      heart_condition: "Heart condition",
+      pregnancy: "Pregnancy",
+      outdoor_worker: "Outdoor worker / long outdoor commute"
+    }
+  }
 };
 
 // DOM References
@@ -17,6 +33,7 @@ const previewBadge = document.getElementById("preview-category-badge");
 const previewPollutants = document.getElementById("preview-pollutants");
 const previewInversion = document.getElementById("preview-inversion");
 const membersContainer = document.getElementById("members-container");
+const memberValidationMsg = document.getElementById("member-validation-msg");
 const addMemberBtn = document.getElementById("add-member-btn");
 const profileForm = document.getElementById("profile-form");
 const getPlanBtn = document.getElementById("get-plan-btn");
@@ -54,10 +71,18 @@ function clearError() {
 }
 
 /**
- * Initialize cities and default UI state
+ * Initialize cities, member rules, and default UI state
  */
 async function init() {
   try {
+    // 1. Fetch canonical member rules from backend single source of truth
+    try {
+      state.memberRules = await api.fetchMemberRules();
+    } catch (ruleErr) {
+      console.warn("Using fallback member rules:", ruleErr);
+    }
+
+    // 2. Fetch cities
     state.cities = await api.fetchCities();
     citySelect.innerHTML = '<option value="">-- Choose a city --</option>';
     state.cities.forEach((c) => {
@@ -74,12 +99,16 @@ async function init() {
       handleCityChange(defaultCity.id);
     }
 
-    // Add initial default household members (child + asthmatic senior)
-    addMemberRow("Child", "under_5", []);
-    addMemberRow("Grandmother", "over_65", ["asthma"]);
+    // 3. Add initial default household members
+    addMemberRow("adult", ["pregnancy"], false, "Mom");
+    addMemberRow("child", ["asthma"], true, "Kid");
+    addMemberRow("elder", ["copd"], false, "Dadi");
+
+    updateMemberLabels();
+    validateHousehold();
 
   } catch (err) {
-    showError(`Failed to load cities: ${err.message}`);
+    showError(`Initialization error: ${err.message}`);
   }
 }
 
@@ -108,9 +137,52 @@ async function handleCityChange(cityId) {
 }
 
 /**
- * Add a dynamic member row
+ * Render dynamic conditions checkboxes allowed strictly for given band
  */
-function addMemberRow(defaultLabel = "", defaultAge = "18_to_64", defaultConditions = []) {
+function renderConditionsHtml(bandId, selectedConditions = [], under5 = false) {
+  const bandRule = state.memberRules.age_bands.find((b) => b.id === bandId);
+  const allowed = bandRule ? bandRule.allowed_conditions : [];
+
+  let html = "";
+
+  // For child members only: add optional under_5 checkbox
+  if (bandId === "child") {
+    html += `
+      <div class="under5-box">
+        <label class="checkbox-label" style="font-weight: 600;">
+          <input type="checkbox" class="under5-checkbox" ${under5 ? "checked" : ""}>
+          🍼 Younger than 5 years (+1 risk vulnerability)
+        </label>
+      </div>
+    `;
+  }
+
+  html += `<div class="conditions-grid">`;
+  allowed.forEach((condId) => {
+    const label = state.memberRules.conditions[condId] || condId;
+    const isChecked = selectedConditions.includes(condId);
+    html += `
+      <label class="checkbox-label">
+        <input type="checkbox" class="cond-checkbox" value="${condId}" ${isChecked ? "checked" : ""}>
+        ${label}
+      </label>
+    `;
+  });
+  html += `</div>`;
+
+  return html;
+}
+
+/**
+ * Add a dynamic member row defaulting to Adult
+ */
+function addMemberRow(defaultBand = "adult", defaultConditions = [], defaultUnder5 = false, defaultNickname = "") {
+  const currentCount = membersContainer.querySelectorAll(".member-row").length;
+  if (currentCount >= 12) {
+    showError("Maximum 12 household members permitted.");
+    return;
+  }
+
   state.memberCounter += 1;
   const rowId = `member-row-${state.memberCounter}`;
 
@@ -118,42 +190,128 @@ function addMemberRow(defaultLabel = "", defaultAge = "18_to_64", defaultConditi
   row.className = "member-row";
   row.id = rowId;
 
+  // Build age band options from member rules
+  const bandOptions = state.memberRules.age_bands.map((b) =>
+    `<option value="${b.id}" ${b.id === defaultBand ? "selected" : ""}>${b.label}</option>`
+  ).join("");
+
   row.innerHTML = `
     <div class="member-row-header">
-      <input type="text" class="member-label" placeholder="e.g. Child, Grandmother" value="${defaultLabel}" style="width: 150px; font-weight: 600;" required>
-      <select class="member-age" style="width: 120px;">
-        <option value="under_5" ${defaultAge === "under_5" ? "selected" : ""}>Under 5 yrs</option>
-        <option value="5_to_17" ${defaultAge === "5_to_17" ? "selected" : ""}>5 - 17 yrs</option>
-        <option value="18_to_64" ${defaultAge === "18_to_64" ? "selected" : ""}>18 - 64 yrs</option>
-        <option value="over_65" ${defaultAge === "over_65" ? "selected" : ""}>Over 65 yrs</option>
+      <span class="member-display-label">Member</span>
+      <select class="member-age" style="flex: 1;" required>
+        ${bandOptions}
       </select>
+      <input type="text" class="member-nickname" placeholder="Nickname (optional)" maxlength="20" value="${defaultNickname}" style="width: 140px; font-size: 0.85rem;">
       <button type="button" class="btn btn-danger remove-member-btn" title="Remove member">✕</button>
     </div>
-    <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem;">Health conditions / Vulnerabilities:</div>
-    <div class="conditions-grid">
-      <label class="checkbox-label">
-        <input type="checkbox" class="cond-checkbox" value="asthma" ${defaultConditions.includes("asthma") ? "checked" : ""}> Asthma
-      </label>
-      <label class="checkbox-label">
-        <input type="checkbox" class="cond-checkbox" value="copd" ${defaultConditions.includes("copd") ? "checked" : ""}> COPD
-      </label>
-      <label class="checkbox-label">
-        <input type="checkbox" class="cond-checkbox" value="heart_condition" ${defaultConditions.includes("heart_condition") ? "checked" : ""}> Heart Condition
-      </label>
-      <label class="checkbox-label">
-        <input type="checkbox" class="cond-checkbox" value="pregnancy" ${defaultConditions.includes("pregnancy") ? "checked" : ""}> Pregnancy
-      </label>
-      <label class="checkbox-label">
-        <input type="checkbox" class="cond-checkbox" value="outdoor_worker" ${defaultConditions.includes("outdoor_worker") ? "checked" : ""}> Outdoor Worker
-      </label>
+    <div class="conditions-container">
+      ${renderConditionsHtml(defaultBand, defaultConditions, defaultUnder5)}
     </div>
   `;
 
+  // Dynamic band change handler: immediately uncheck and strip disallowed conditions
+  const ageSelect = row.querySelector(".member-age");
+  const conditionsBox = row.querySelector(".conditions-container");
+  const nicknameInput = row.querySelector(".member-nickname");
+
+  ageSelect.addEventListener("change", (e) => {
+    const newBand = e.target.value;
+    // Current checked conditions
+    const checked = Array.from(conditionsBox.querySelectorAll(".cond-checkbox:checked")).map((cb) => cb.value);
+    const bandRule = state.memberRules.age_bands.find((b) => b.id === newBand);
+    const allowed = bandRule ? bandRule.allowed_conditions : [];
+    // Only retain conditions valid in the new band
+    const validFiltered = checked.filter((c) => allowed.includes(c));
+
+    // Clear under_5 if not child
+    const keepUnder5 = newBand === "child" && Boolean(conditionsBox.querySelector(".under5-checkbox:checked"));
+
+    // Re-render conditions UI strictly for the new band
+    conditionsBox.innerHTML = renderConditionsHtml(newBand, validFiltered, keepUnder5);
+
+    updateMemberLabels();
+    validateHousehold();
+  });
+
+  nicknameInput.addEventListener("input", () => {
+    updateMemberLabels();
+    validateHousehold();
+  });
+
+  // Remove button handler
   row.querySelector(".remove-member-btn").addEventListener("click", () => {
+    const remaining = membersContainer.querySelectorAll(".member-row").length;
+    if (remaining <= 1) {
+      showError("At least one household member is required.");
+      return;
+    }
     row.remove();
+    updateMemberLabels();
+    validateHousehold();
   });
 
   membersContainer.appendChild(row);
+  updateMemberLabels();
+  validateHousehold();
+}
+
+/**
+ * Auto-number member display labels per age band (e.g. Adult 1, Child 1)
+ */
+function updateMemberLabels() {
+  const rows = membersContainer.querySelectorAll(".member-row");
+  const counts = { child: 0, teen: 0, adult: 0, elder: 0 };
+
+  rows.forEach((r) => {
+    const band = r.querySelector(".member-age").value;
+    counts[band] = (counts[band] || 0) + 1;
+    const bandTitle = band.charAt(0).toUpperCase() + band.slice(1);
+    const displayLabel = `${bandTitle} ${counts[band]}`;
+    const labelSpan = r.querySelector(".member-display-label");
+    if (labelSpan) {
+      labelSpan.textContent = displayLabel;
+    }
+
+    // Disable remove button if only 1 member remains
+    const removeBtn = r.querySelector(".remove-member-btn");
+    if (removeBtn) {
+      removeBtn.disabled = rows.length <= 1;
+    }
+  });
+}
+
+/**
+ * Validate household composition and toggle Get Plan button
+ */
+function validateHousehold() {
+  const rows = membersContainer.querySelectorAll(".member-row");
+  let error = null;
+
+  if (rows.length === 0) {
+    error = "At least one household member is required.";
+  } else if (rows.length > 12) {
+    error = "Maximum 12 household members permitted.";
+  }
+
+  // Validate nickname lengths and band rules
+  rows.forEach((r) => {
+    const nick = r.querySelector(".member-nickname")?.value || "";
+    if (nick.length > 20) {
+      error = "Member nickname must not exceed 20 characters.";
+    }
+  });
+
+  if (error) {
+    memberValidationMsg.textContent = error;
+    memberValidationMsg.classList.remove("hidden");
+    getPlanBtn.disabled = true;
+    return false;
+  } else {
+    memberValidationMsg.textContent = "";
+    memberValidationMsg.classList.add("hidden");
+    getPlanBtn.disabled = false;
+    return true;
+  }
 }
 
 /**
@@ -161,15 +319,26 @@ function addMemberRow(defaultLabel = "", defaultAge = "18_to_64", defaultConditi
  */
 function gatherProfileData() {
   if (!state.selectedCity) throw new Error("Please select a city.");
+  if (!validateHousehold()) throw new Error("Please resolve member validation errors.");
 
   const memberRows = membersContainer.querySelectorAll(".member-row");
   const members = [];
   memberRows.forEach((r) => {
-    const label = r.querySelector(".member-label").value.trim() || "Member";
     const age_band = r.querySelector(".member-age").value;
     const condCheckboxes = r.querySelectorAll(".cond-checkbox:checked");
     const conditions = Array.from(condCheckboxes).map((cb) => cb.value);
-    members.push({ label, age_band, conditions });
+    const under5Cb = r.querySelector(".under5-checkbox");
+    const under_5 = age_band === "child" ? Boolean(under5Cb && under5Cb.checked) : false;
+    const nickname = r.querySelector(".member-nickname").value.trim() || null;
+    const label = r.querySelector(".member-display-label").textContent;
+
+    members.push({
+      label,
+      age_band,
+      conditions,
+      under_5,
+      nickname
+    });
   });
 
   return {
@@ -369,7 +538,7 @@ function appendChatBubble(role, text) {
 
 // Event Listeners
 citySelect.addEventListener("change", (e) => handleCityChange(e.target.value));
-addMemberBtn.addEventListener("click", () => addMemberRow());
+addMemberBtn.addEventListener("click", () => addMemberRow("adult"));
 
 // Initialize application on page load
 init();

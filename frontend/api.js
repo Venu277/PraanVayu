@@ -16,6 +16,15 @@ export const api = {
   },
 
   /**
+   * Fetch canonical member age bands and allowed conditions matrix.
+   */
+  async fetchMemberRules() {
+    const res = await fetch(`${API_BASE}/api/member-rules`);
+    if (!res.ok) throw new Error(`Failed to fetch member rules: ${res.statusText}`);
+    return await res.json();
+  },
+
+  /**
    * Retrieve live/cached CPCB AQI and weather forecast.
    */
   async fetchAqi(lat, lon, city = null, refresh = false) {

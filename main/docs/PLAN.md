@@ -108,3 +108,16 @@ Core Principle: **SEPARATE FACTS FROM REASONING**.
 - Complete documentation in `/main/README.md`.
 - **Verification**: Run complete test suite and verify clean startup instructions.
 - Commit & push final changes.
+
+### Step 9: Canonical Household Demographics & Dynamic Member Rules
+- Implement `/data/member_rules.json` as single source of truth for canonical age bands (`child`, `teen`, `adult`, `elder`).
+- Restrict conditions: pregnancy only for `adult`; COPD and outdoor worker forbidden for `child` and `teen`; `under_5` flag valid only for `child`.
+- Expose `GET /api/member-rules` endpoint for frontend dynamic consumption.
+- Update Pydantic member schemas with custom validators returning HTTP 422 with clear messages on invalid demographic/condition pairings.
+- Household limits: 1 to 12 members enforced; auto-generated numbering labels (`Adult 1`, `Child 1`) with optional cosmetic nickname.
+- Update deterministic risk engine: child under-5 (+1), elder (+1), medical conditions (+1, capped at +2), high exposure (+1).
+- Inhaled dose calculator updated for teen ventilation rates.
+- Profile repository migration for legacy age band records.
+- Frontend overhaul: dynamic condition checkboxes rendering from API, automatic condition stripping on age band switch, delete button locked on last member, and client-side validation hints.
+- **Verification**: Run comprehensive test suite (all 57 tests passing), verify 422 HTTP responses via curl, and conduct interactive browser walkthrough.
+- Commit & push final changes.
