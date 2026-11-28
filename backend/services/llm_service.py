@@ -46,7 +46,7 @@ class LlmService:
         self.api_key = settings.GEMINI_API_KEY
         self.model_name = settings.GEMINI_MODEL
         if not self.model_name or self.model_name == "gemini-2.5-flash":
-            self.model_name = "gemini-3.1-flash-lite"
+            self.model_name = "gemini-2.5-flash-lite"
         self._init_client()
 
     def _init_client(self):
@@ -54,7 +54,7 @@ class LlmService:
             try:
                 self.client = genai.Client(
                     api_key=self.api_key.strip(),
-                    http_options={"timeout": 20000}
+                    http_options={"timeout": 60000}
                 )
             except Exception as e:
                 logger.warning("Failed to initialize google-genai Client: %s", e)
@@ -65,7 +65,7 @@ class LlmService:
     def _generate_with_fallback(self, contents: Any, config: Any) -> Any:
         """Attempt content generation with the primary model; fall back to alternatives if deprecated or unavailable."""
         candidates = [self.model_name]
-        for fallback in ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash"]:
+        for fallback in ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash"]:
             if fallback not in candidates:
                 candidates.append(fallback)
 
