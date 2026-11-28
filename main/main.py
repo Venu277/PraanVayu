@@ -8,6 +8,7 @@ from backend.api.city_routes import router as city_router
 from backend.api.aqi_routes import router as aqi_router
 from backend.api.risk_routes import router as risk_router
 from backend.api.profile_routes import router as profile_router
+from backend.api.plan_routes import router as plan_router
 from main.config import settings
 
 app = FastAPI(
@@ -32,6 +33,7 @@ app.include_router(city_router)
 app.include_router(aqi_router)
 app.include_router(risk_router)
 app.include_router(profile_router)
+app.include_router(plan_router)
 
 @app.get("/api/health", tags=["System"])
 async def health_check():
