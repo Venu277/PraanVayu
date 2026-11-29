@@ -88,6 +88,18 @@ async def health_check():
         "version": "1.0.0"
     }
 
+@app.api_route("/{full_path:path}", methods=["GET"], include_in_schema=False)
+async def debug_catch_all(request: Request, full_path: str):
+    """Temporary debug route to identify what path Vercel sends."""
+    return JSONResponse({
+        "debug": True,
+        "path_received": full_path,
+        "request_url": str(request.url),
+        "request_path": request.url.path,
+        "frontend_path": str(settings.FRONTEND_DIR),
+        "frontend_exists": settings.FRONTEND_DIR.exists()
+    })
+
 # Frontend routes & static files
 frontend_path = settings.FRONTEND_DIR
 logger.info("Frontend path: %s | exists: %s", frontend_path, frontend_path.exists())
