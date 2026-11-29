@@ -90,21 +90,23 @@ async def health_check():
 
 # Frontend routes & static files
 frontend_path = settings.FRONTEND_DIR
+logger.info("Frontend path: %s | exists: %s", frontend_path, frontend_path.exists())
+
+@app.get("/dashboard", include_in_schema=False)
+async def serve_dashboard():
+    dashboard_file = frontend_path / "dashboard.html"
+    if dashboard_file.exists():
+        return FileResponse(dashboard_file)
+    return JSONResponse(status_code=404, content={"detail": "dashboard.html not found"})
+
+@app.get("/", include_in_schema=False)
+async def serve_index():
+    index_file = frontend_path / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
+    return JSONResponse(status_code=200, content={"message": "PraanVayu API is running. Frontend not found at expected path.", "frontend_path": str(frontend_path)})
+
+# Mount static assets only if the directory exists
 if frontend_path.exists():
-    @app.get("/dashboard", include_in_schema=False)
-    async def serve_dashboard():
-        dashboard_file = frontend_path / "dashboard.html"
-        if dashboard_file.exists():
-            return FileResponse(dashboard_file)
-        return JSONResponse(status_code=404, content={"detail": "dashboard.html not found"})
-
-    @app.get("/", include_in_schema=False)
-    async def serve_index():
-        index_file = frontend_path / "index.html"
-        if index_file.exists():
-            return FileResponse(index_file)
-        return {"message": "PraanVayu Frontend placeholder. UI is active in /frontend."}
-
-    # Mount static assets (/css, /js, /assets, and root fallback)
     app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
     app.mount("/", StaticFiles(directory=str(frontend_path), html=True), name="frontend")
