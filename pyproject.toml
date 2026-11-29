@@ -1,42 +1,3 @@
-[build-system]
-requires = ["setuptools>=65.0.0", "wheel"]
-build-backend = "setuptools.build_meta"
-
-[project]
-name = "praanvayu"
-version = "1.0.0"
-description = "Hyperlocal AI Air Quality Copilot & Deterministic Family Safety Planner"
-readme = "README.md"
-requires-python = ">=3.10"
-license = { text = "MIT" }
-authors = [
-    { name = "PraanVayu Team" }
-]
-classifiers = [
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Framework :: FastAPI",
-    "Topic :: Scientific/Engineering :: Atmospheric Science",
-]
-dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn>=0.30.0",
-    "pydantic>=2.0.0",
-    "pydantic-settings>=2.0.0",
-    "httpx>=0.27.0",
-    "google-genai>=0.1.1",
-    "python-dotenv>=1.0.0",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
-    "ruff>=0.4.0",
-    "flake8>=7.0.0",
-]
-
 [tool.ruff]
 line-length = 100
 target-version = "py311"
@@ -62,7 +23,7 @@ select = [
 ]
 ignore = [
     "E501",  # line length handled by formatter
-    "B008",  # do not perform function calls in argument defaults (FastAPI Depends/Query pattern)
+    "B008",  # FastAPI Depends/Query pattern
     "SIM108", # use ternary operator
 ]
 
