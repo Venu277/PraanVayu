@@ -1,6 +1,7 @@
 """Application configuration and settings loader."""
 import os
 from pathlib import Path
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,6 +27,15 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_PATH: str = "/tmp/praanvayu.db" if IS_VERCEL else str(BASE_DIR / "storage" / "db" / "praanvayu.db")
+
+    @model_validator(mode="after")
+    def force_vercel_settings(self):
+        if bool(os.environ.get("VERCEL")):
+            self.DATABASE_PATH = "/tmp/praanvayu.db"
+            self.DB_DIR = Path("/tmp")
+            self.STORAGE_DIR = Path("/tmp")
+            self.ENVIRONMENT = "production"
+        return self
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),

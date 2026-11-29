@@ -1,4 +1,5 @@
 """SQLite Database initialization and connection manager."""
+import os
 import sqlite3
 from pathlib import Path
 from typing import Optional
@@ -7,6 +8,8 @@ from main.config import settings
 def get_db_path(custom_path: Optional[str] = None) -> Path:
     if custom_path:
         p = Path(custom_path)
+    elif bool(os.environ.get("VERCEL")):
+        p = Path("/tmp/praanvayu.db")
     else:
         p = Path(settings.DATABASE_PATH)
     p.parent.mkdir(parents=True, exist_ok=True)
