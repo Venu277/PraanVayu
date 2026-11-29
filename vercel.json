@@ -7,10 +7,10 @@
       "includeFiles": "data/**,backend/**,main/**,storage/**"
     }
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
+      "src": "/api/(.*)",
+      "dest": "api/index.py"
     }
   ]
 }
