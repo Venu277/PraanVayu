@@ -43,6 +43,7 @@ function initIcons() {
     const iconName = el.getAttribute('data-icon');
     if (ICONS[iconName]) {
       el.innerHTML = ICONS[iconName];
+      el.setAttribute('aria-hidden', 'true');
     }
   });
 }

@@ -18,11 +18,12 @@
   <script type="module" src="js/chat.js"></script>
 </head>
 <body>
+  <a href="#plan-input-card" class="skip-link">Skip to household form</a>
 
   <!-- ======================================================================
        1. MINIMAL TOP BAR
        ====================================================================== -->
-  <header class="dashboard-header">
+  <header class="dashboard-header" role="banner">
     <div class="container" style="display: flex; align-items: center; justify-content: space-between; height: 60px;">
       <a href="/" class="nav-logo">
         <div class="logo-mark">
@@ -178,24 +179,24 @@
           <div style="margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
             <div class="toggle-wrapper" style="background: var(--bg-surface-subtle); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <span class="toggle-label" style="font-size: 13px;">Owns HEPA Air Purifier</span>
-              <label class="toggle">
-                <input type="checkbox" id="owns-purifier-toggle">
+              <label class="toggle" for="owns-purifier-toggle">
+                <input type="checkbox" id="owns-purifier-toggle" aria-label="Owns HEPA Air Purifier">
                 <span class="toggle-slider"></span>
               </label>
             </div>
 
             <div class="toggle-wrapper" style="background: var(--bg-surface-subtle); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <span class="toggle-label" style="font-size: 13px;">Owns N95 / FFP2 Masks</span>
-              <label class="toggle">
-                <input type="checkbox" id="owns-masks-toggle" checked>
+              <label class="toggle" for="owns-masks-toggle">
+                <input type="checkbox" id="owns-masks-toggle" aria-label="Owns N95 / FFP2 Masks" checked>
                 <span class="toggle-slider"></span>
               </label>
             </div>
 
             <div class="toggle-wrapper" style="background: var(--bg-surface-subtle); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <span class="toggle-label" style="font-size: 13px;">Work From Home Today</span>
-              <label class="toggle">
-                <input type="checkbox" id="wfh-toggle">
+              <label class="toggle" for="wfh-toggle">
+                <input type="checkbox" id="wfh-toggle" aria-label="Work From Home Today">
                 <span class="toggle-slider"></span>
               </label>
             </div>

@@ -12,10 +12,14 @@ VULNERABLE_CONDITIONS = {"asthma", "copd", "heart_condition", "pregnancy"}
 
 
 class RiskEngine:
-    def __init__(self):
+    """Deterministic rule-based risk evaluation engine based on CPCB standards."""
+
+    def __init__(self) -> None:
+        """Initialize RiskEngine and load safety guardrails from data store."""
         self.guardrails_data = self._load_guardrails()
 
     def _load_guardrails(self) -> GuardrailsData:
+        """Load and parse statutory guardrail levels and guidelines from JSON."""
         path = settings.DATA_DIR / "guardrails.json"
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -24,20 +28,15 @@ class RiskEngine:
     def evaluate_member_risk(
         self, member: HouseholdMember, base_category: str, profile: ProfileCreate | None = None
     ) -> MemberRisk:
-        """
-        Evaluate personal risk for a single household member.
-        Base level: AQI category index (0-5).
+        """Evaluate personal risk and vulnerability index for a single household member.
 
-        Vulnerability Rules (Documented & Deterministic):
-        - +1 for Young Child (under_5 == True in child band)
-        - +1 for Elder (65+ years)
-        - +1 for each diagnosed vulnerability condition: asthma, copd, heart_condition, pregnancy
-        - Total vulnerability score is capped at +2.
-        - Children (5-12) and teens (13-18) without asthma/heart conditions have base score 0,
-          meaning their baseline sensitivity aligns with the ambient category unless pre-existing
-          conditions or under-5 status is declared.
-        - +1 for outdoor worker or long outdoor commute (>=15 km via 2-wheeler/cycle/walk).
-        - Clamped to maximum index 5 ('Severe').
+        Args:
+            member: Household member demographics, age band, and conditions.
+            base_category: CPCB ambient AQI category (e.g. 'Poor', 'Very Poor').
+            profile: Optional household profile containing commute and lifestyle factors.
+
+        Returns:
+            MemberRisk: Member-specific personal risk level, vulnerability tags, and guardrails.
         """
         base_idx = AQI_LEVELS.index(base_category) if base_category in AQI_LEVELS else 2
 
@@ -109,9 +108,14 @@ class RiskEngine:
         )
 
     def evaluate_household_risk(self, base_category: str, profile: ProfileCreate) -> RiskResponse:
-        """
-        Evaluate personal risk for each member and determine overall household risk.
-        Maps the overall risk to hard guardrails.
+        """Evaluate personal risks for all household members and derive overall household risk.
+
+        Args:
+            base_category: Ambient CPCB AQI classification.
+            profile: Complete household profile with member list and environment parameters.
+
+        Returns:
+            RiskResponse: Aggregated household risk level, individual evaluations, and guardrail directives.
         """
         if base_category not in AQI_LEVELS:
             base_category = "Moderate"

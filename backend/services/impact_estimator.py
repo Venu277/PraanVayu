@@ -24,28 +24,47 @@ MASK_PENETRATION: dict[str, float] = {
 
 
 class ImpactEstimator:
-    def __init__(self):
+    """Estimator for indoor mitigation interventions and physical inhaled dose calculations."""
+
+    def __init__(self) -> None:
+        """Initialize ImpactEstimator and load verified scientific impact table."""
         self.impact_data = self._load_impact_table()
 
     def _load_impact_table(self) -> ImpactTableData:
+        """Load verified impact actions and empirical reductions from storage."""
         path = settings.DATA_DIR / "impact_table.json"
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return ImpactTableData(**data)
 
     def get_actions(self) -> list[ImpactAction]:
+        """Retrieve complete list of available mitigation actions."""
         return self.impact_data.actions
 
     def get_action_by_id(self, action_id: str) -> ImpactAction | None:
+        """Retrieve a specific intervention action by its identifier.
+
+        Args:
+            action_id: Unique intervention key (e.g. 'hepa_purifier', 'wet_mopping').
+
+        Returns:
+            ImpactAction or None: Found intervention model or None.
+        """
         for act in self.impact_data.actions:
             if act.id == action_id:
                 return act
         return None
 
     def calculate_inhaled_dose(self, scenario: ActivityScenario) -> float:
-        """
-        Calculate total inhaled particulate mass in micrograms (µg):
-        dose = PM2.5 (µg/m³) × breathing_rate (m³/h) × hours × mask_penetration
+        """Calculate total inhaled particulate mass in micrograms (µg).
+
+        Formula: dose = PM2.5 (µg/m³) × breathing_rate (m³/h) × hours × mask_penetration
+
+        Args:
+            scenario: Activity scenario containing exposure duration, PM2.5, mask, and age group.
+
+        Returns:
+            float: Total inhaled particulate mass in micrograms.
         """
         age_key = scenario.age_group.lower()
         if age_key not in BREATHING_RATES:
@@ -65,9 +84,14 @@ class ImpactEstimator:
     def compare_scenarios(
         self, scenario_a: ActivityScenario, scenario_b: ActivityScenario
     ) -> WhatIfResponse:
-        """
-        Compare inhaled dose between two scenarios (e.g. 5 PM outdoor jog vs 1 PM walk with N95).
-        Returns comparative ratio, reduction percentage, and clear interpretation.
+        """Compare inhaled dose between two activity scenarios.
+
+        Args:
+            scenario_a: Baseline activity scenario (e.g., outdoor unmasked jog).
+            scenario_b: Modified or mitigated activity scenario (e.g., indoor walk with N95).
+
+        Returns:
+            WhatIfResponse: Comparative ratio, reduction percentage, and clear interpretation.
         """
         dose_a = self.calculate_inhaled_dose(scenario_a)
         dose_b = self.calculate_inhaled_dose(scenario_b)

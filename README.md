@@ -6,6 +6,8 @@
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python)](https://python.org)
 [![Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash_Lite-8E75B2?style=for-the-badge&logo=googlegemini)](https://ai.google.dev)
 [![Tests Passing](https://img.shields.io/badge/Tests-58%20Passed-brightgreen?style=for-the-badge)](tests/)
+[![CI Pipeline](https://github.com/Venu277/PraanVayu/actions/workflows/ci.yml/badge.svg)](https://github.com/Venu277/PraanVayu/actions)
+[![Security Policy](https://img.shields.io/badge/Security-Policy_Enforced-success?style=for-the-badge&logo=shield)](SECURITY.md)
 [![Code Style: Ruff](https://img.shields.io/badge/Code_Style-Ruff-000000?style=for-the-badge&logo=ruff)](https://github.com/astral-sh/ruff)
 [![Linting: Flake8](https://img.shields.io/badge/Linting-Flake8-informational?style=for-the-badge)](https://flake8.pycqa.org)
 [![Type Safety: Pydantic v2](https://img.shields.io/badge/Type_Safety-Pydantic_v2-e92063?style=for-the-badge&logo=pydantic)](https://docs.pydantic.dev)

@@ -22,20 +22,31 @@ logger = logging.getLogger("praanvayu.aqi")
 
 
 class AqiService:
-    def __init__(self, db_path: str | None = None):
+    """Service for retrieving atmospheric data, computing official CPCB AQI, and caching."""
+
+    def __init__(self, db_path: str | None = None) -> None:
+        """Initialize AqiService with SQLite cache and CPCB breakpoint lookup tables."""
         self.cache_repo = AqiCacheRepository(db_path)
         self.breakpoints_data = self._load_breakpoints()
 
     def _load_breakpoints(self) -> list[dict[str, Any]]:
+        """Load official CPCB pollutant breakpoints and category ranges."""
         path = settings.DATA_DIR / "cpcb_breakpoints.json"
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return data["categories"]
 
     def compute_subindex(self, pollutant: str, concentration: float) -> tuple[int, str]:
-        """
-        Compute the CPCB sub-index for a specific pollutant using linear interpolation.
-        Returns: (subindex_value, category_name)
+        """Compute the CPCB sub-index for a specific pollutant using linear interpolation.
+
+        Formula: I = I_low + ((I_high - I_low) / (C_high - C_low)) * (C - C_low)
+
+        Args:
+            pollutant: Pollutant identifier (e.g. 'pm2_5', 'pm10', 'so2', 'no2', 'o3', 'co').
+            concentration: Measured atmospheric concentration in µg/m³ (or mg/m³ for CO).
+
+        Returns:
+            tuple[int, str]: (Calculated sub-index rounded to integer, Category name).
         """
         if concentration < 0:
             concentration = 0.0
@@ -80,9 +91,16 @@ class AqiService:
     def compute_overall_aqi(
         self, pollutants: dict[str, float]
     ) -> tuple[int, str, str, dict[str, int]]:
-        """
-        Compute overall CPCB AQI from pollutant concentrations.
-        Returns: (overall_aqi, category, dominant_pollutant, subindices_dict)
+        """Compute composite CPCB AQI from pollutant concentrations.
+
+        Per CPCB standard, overall AQI is governed by the maximum sub-index (dominant pollutant),
+        requiring at least one particulate indicator (PM2.5 or PM10).
+
+        Args:
+            pollutants: Mapping of pollutant keys to concentrations in µg/m³.
+
+        Returns:
+            tuple[int, str, str, dict[str, int]]: (Overall AQI value, Category, Dominant pollutant, Subindices dict).
         """
         subindices = {}
         for p, val in pollutants.items():
@@ -215,9 +233,22 @@ class AqiService:
     async def get_aqi_data(
         self, lat: float, lon: float, city: str | None = None, force_refresh: bool = False
     ) -> AqiResponse:
-        """
-        Main entry: returns current AQI, forecast, cleanest windows, and inversion hints.
-        Checks SQLite cache (valid for 30 minutes). Falls back to stale cache on failure.
+        """Retrieve current AQI, 48h forecast, cleanest windows, and inversion hints.
+
+        Checks SQLite cache (valid for 30 minutes). Automatically falls back to stale cache
+        if external meteorological APIs become unreachable.
+
+        Args:
+            lat: Latitude (-90 to 90).
+            lon: Longitude (-180 to 180).
+            city: Optional human-readable city name.
+            force_refresh: When True, bypasses cache and forces live retrieval.
+
+        Returns:
+            AqiResponse: Complete structured air quality assessment and forecast data.
+
+        Raises:
+            RuntimeError: If external API call fails and no cached data is available.
         """
         lat_r = round(float(lat), 2)
         lon_r = round(float(lon), 2)

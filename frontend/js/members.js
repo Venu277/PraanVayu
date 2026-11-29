@@ -216,6 +216,7 @@ export function renderMembers() {
           class="btn btn-secondary btn-sm remove-member-btn" 
           data-member-id="${member.id}"
           ${isOnlyOne ? 'disabled aria-disabled="true"' : ''}
+          aria-label="Remove member ${displayLabel}"
           title="${isOnlyOne ? 'Cannot remove the last member' : 'Remove member'}"
           style="color: var(--text-muted);"
         >
@@ -238,8 +239,8 @@ export function renderMembers() {
       ${member.age_band === 'child' ? `
         <div class="toggle-wrapper" style="padding: 6px 0 12px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px;">
           <span class="toggle-label" style="font-size: 13px;">Younger than 5 years (Infant / Toddler vulnerability)</span>
-          <label class="toggle">
-            <input type="checkbox" class="under5-toggle" data-member-id="${member.id}" ${member.under_5 ? 'checked' : ''}>
+          <label class="toggle" for="under5-toggle-${member.id}">
+            <input type="checkbox" id="under5-toggle-${member.id}" class="under5-toggle" data-member-id="${member.id}" ${member.under_5 ? 'checked' : ''} aria-label="Younger than 5 years (Infant / Toddler vulnerability)">
             <span class="toggle-slider"></span>
           </label>
         </div>
