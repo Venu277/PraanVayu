@@ -88,6 +88,15 @@ async def health_check():
         "version": "1.0.0"
     }
 
+@app.get("/api/debug-headers", include_in_schema=False)
+async def debug_headers(request: Request):
+    """Debug route: dump all incoming request headers and path info."""
+    return JSONResponse({
+        "path": request.url.path,
+        "url": str(request.url),
+        "headers": {k.decode(): v.decode() for k, v in request.headers.raw}
+    })
+
 # Frontend routes & static files
 frontend_path = settings.FRONTEND_DIR
 logger.info("Frontend path: %s | exists: %s", frontend_path, frontend_path.exists())
