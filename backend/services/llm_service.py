@@ -1,40 +1,41 @@
 """LLM Orchestrator using official google-genai SDK with structured output and grounding."""
+
 import json
 import logging
 from datetime import datetime
-from pathlib import Path
-from typing import Optional, Dict, Any, List
+from typing import Any
 
 from google import genai
 from google.genai import types
 
-from backend.models.profile import ProfileCreate, Profile
 from backend.models.aqi import AqiResponse
-from backend.models.risk_impact import RiskResponse
 from backend.models.plan import (
+    ChatResponse,
+    CommunityAdvisoryResponse,
     PersonalizedPlan,
     PersonalizedPlanGenaiSchema,
-    ChatResponse,
-    CommunityAdvisoryResponse
 )
-from backend.services.validator import PlanValidator, STANDARD_DISCLAIMER
+from backend.models.profile import ProfileCreate
+from backend.models.risk_impact import RiskResponse
 from backend.services.aqi_service import AqiService
-from backend.services.risk_engine import RiskEngine
 from backend.services.impact_estimator import ImpactEstimator
-from storage.profile_repo import ProfileRepository
-from storage.chat_repo import ChatRepository
+from backend.services.risk_engine import RiskEngine
+from backend.services.validator import STANDARD_DISCLAIMER, PlanValidator
 from main.config import settings
+from storage.chat_repo import ChatRepository
+from storage.profile_repo import ProfileRepository
 
 logger = logging.getLogger("praanvayu.llm")
+
 
 class LlmService:
     def __init__(
         self,
-        db_path: Optional[str] = None,
-        aqi_service: Optional[AqiService] = None,
-        risk_engine: Optional[RiskEngine] = None,
-        impact_estimator: Optional[ImpactEstimator] = None,
-        validator: Optional[PlanValidator] = None
+        db_path: str | None = None,
+        aqi_service: AqiService | None = None,
+        risk_engine: RiskEngine | None = None,
+        impact_estimator: ImpactEstimator | None = None,
+        validator: PlanValidator | None = None,
     ):
         self.aqi_service = aqi_service or AqiService(db_path)
         self.risk_engine = risk_engine or RiskEngine()
@@ -53,8 +54,7 @@ class LlmService:
         if self.api_key and self.api_key.strip():
             try:
                 self.client = genai.Client(
-                    api_key=self.api_key.strip(),
-                    http_options={"timeout": 60000}
+                    api_key=self.api_key.strip(), http_options={"timeout": 60000}
                 )
             except Exception as e:
                 logger.warning("Failed to initialize google-genai Client: %s", e)
@@ -65,7 +65,12 @@ class LlmService:
     def _generate_with_fallback(self, contents: Any, config: Any) -> Any:
         """Attempt content generation with the primary model; fall back to alternatives if deprecated or unavailable."""
         candidates = [self.model_name]
-        for fallback in ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash"]:
+        for fallback in [
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash",
+        ]:
             if fallback not in candidates:
                 candidates.append(fallback)
 
@@ -74,9 +79,7 @@ class LlmService:
             try:
                 logger.info("Calling Gemini with model=%s", model)
                 response = self.client.models.generate_content(
-                    model=model,
-                    contents=contents,
-                    config=config
+                    model=model, contents=contents, config=config
                 )
                 self.model_name = model
                 return response
@@ -87,40 +90,57 @@ class LlmService:
 
     def _load_prompt_template(self, filename: str) -> str:
         path = settings.DATA_DIR / "prompts" / filename
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return f.read()
 
     def build_context_block(
-        self,
-        profile: ProfileCreate,
-        aqi_data: AqiResponse,
-        risk_data: RiskResponse
+        self, profile: ProfileCreate, aqi_data: AqiResponse, risk_data: RiskResponse
     ) -> str:
         """Construct the grounded CONTEXT block with verified deterministic facts only."""
-        clean_windows_text = "\n".join([
-            f"- {w.start_time} to {w.end_time} (Duration: {w.duration_hours}h, Avg PM2.5: {w.avg_pm25} µg/m³, Category: {w.category}) -> {w.advice}"
-            for w in aqi_data.clean_windows
-        ]) if aqi_data.clean_windows else "No significant clean window identified in the next 24h."
+        clean_windows_text = (
+            "\n".join(
+                [
+                    f"- {w.start_time} to {w.end_time} (Duration: {w.duration_hours}h, Avg PM2.5: {w.avg_pm25} µg/m³, Category: {w.category}) -> {w.advice}"
+                    for w in aqi_data.clean_windows
+                ]
+            )
+            if aqi_data.clean_windows
+            else "No significant clean window identified in the next 24h."
+        )
 
-        members_text = "\n".join([
-            f"- {m.label}: Band={m.age_band.value if hasattr(m.age_band, 'value') else m.age_band}"
-            f"{' (Younger than 5 yrs)' if m.under_5 else ''}"
-            f"{f' [Nickname: {m.nickname}]' if m.nickname else ''}"
-            f", Conditions={[c.value if hasattr(c, 'value') else str(c) for c in m.conditions]}"
-            for m in profile.members
-        ]) if profile.members else "General adult household without declared special vulnerabilities."
+        members_text = (
+            "\n".join(
+                [
+                    f"- {m.label}: Band={m.age_band.value if hasattr(m.age_band, 'value') else m.age_band}"
+                    f"{' (Younger than 5 yrs)' if m.under_5 else ''}"
+                    f"{f' [Nickname: {m.nickname}]' if m.nickname else ''}"
+                    f", Conditions={[c.value if hasattr(c, 'value') else str(c) for c in m.conditions]}"
+                    for m in profile.members
+                ]
+            )
+            if profile.members
+            else "General adult household without declared special vulnerabilities."
+        )
 
-        personal_risks_text = "\n".join([
-            f"- {m.label}: Risk Level={m.risk_level}, Vulnerability Tags={m.vulnerability_tags}, Rules={m.guardrail_summary}"
-            for m in risk_data.member_risks
-        ]) if risk_data.member_risks else f"Overall household evaluated at {risk_data.overall_household_risk}."
+        personal_risks_text = (
+            "\n".join(
+                [
+                    f"- {m.label}: Risk Level={m.risk_level}, Vulnerability Tags={m.vulnerability_tags}, Rules={m.guardrail_summary}"
+                    for m in risk_data.member_risks
+                ]
+            )
+            if risk_data.member_risks
+            else f"Overall household evaluated at {risk_data.overall_household_risk}."
+        )
 
         impact_actions = self.impact_estimator.get_actions()
-        impact_table_text = "\n".join([
-            f"- {a.title} (ID: {a.id}, Cost: {a.cost}, Effort: {a.effort}, Confidence: {a.confidence}): "
-            f"Reduction Range={a.indicative_effect_range}. Mechanism: {a.mechanism}"
-            for a in impact_actions
-        ])
+        impact_table_text = "\n".join(
+            [
+                f"- {a.title} (ID: {a.id}, Cost: {a.cost}, Effort: {a.effort}, Confidence: {a.confidence}): "
+                f"Reduction Range={a.indicative_effect_range}. Mechanism: {a.mechanism}"
+                for a in impact_actions
+            ]
+        )
 
         guardrails_tier = risk_data.guardrails
         guardrails_text = (
@@ -170,9 +190,9 @@ Member Evaluations:
     async def generate_personalized_plan(
         self,
         profile: ProfileCreate,
-        lat: Optional[float] = None,
-        lon: Optional[float] = None,
-        city: Optional[str] = None
+        lat: float | None = None,
+        lon: float | None = None,
+        city: str | None = None,
     ) -> PersonalizedPlan:
         """
         Generate a personalized, grounded daily plan via Gemini structured output.
@@ -184,8 +204,12 @@ Member Evaluations:
         target_city = city or profile.city
 
         # 1. Retrieve deterministic facts
-        aqi_data = await self.aqi_service.get_aqi_data(lat=target_lat, lon=target_lon, city=target_city)
-        risk_data = self.risk_engine.evaluate_household_risk(base_category=aqi_data.category, profile=profile)
+        aqi_data = await self.aqi_service.get_aqi_data(
+            lat=target_lat, lon=target_lon, city=target_city
+        )
+        risk_data = self.risk_engine.evaluate_household_risk(
+            base_category=aqi_data.category, profile=profile
+        )
         impact_actions = self.impact_estimator.get_actions()
 
         # If no Gemini client is configured, return deterministic fallback directly
@@ -195,7 +219,7 @@ Member Evaluations:
                 profile=profile,
                 aqi_data=aqi_data,
                 risk_data=risk_data,
-                impact_actions=impact_actions
+                impact_actions=impact_actions,
             )
 
         # 2. Build prompts and context
@@ -212,12 +236,9 @@ Member Evaluations:
                     system_instruction=system_instruction,
                     response_mime_type="application/json",
                     response_schema=PersonalizedPlanGenaiSchema,
-                    temperature=0.2
+                    temperature=0.2,
                 )
-                response = self._generate_with_fallback(
-                    contents=prompt,
-                    config=config
-                )
+                response = self._generate_with_fallback(contents=prompt, config=config)
 
                 response_text = response.text
                 plan_dict = json.loads(response_text)
@@ -229,26 +250,32 @@ Member Evaluations:
                 # Ensure at least 3 day plan windows for full diurnal coverage
                 if len(plan.day_plan) < 3:
                     fb_plan = self.validator.generate_deterministic_fallback(
-                        profile=profile, aqi_data=aqi_data, risk_data=risk_data, impact_actions=impact_actions
+                        profile=profile,
+                        aqi_data=aqi_data,
+                        risk_data=risk_data,
+                        impact_actions=impact_actions,
                     )
                     existing_text = " ".join([d.window for d in plan.day_plan]).lower()
                     for fb_slot in fb_plan.day_plan:
                         if len(plan.day_plan) >= 4:
                             break
-                        if "night" in fb_slot.window.lower() and "night" not in existing_text:
-                            plan.day_plan.append(fb_slot)
-                        elif "morning" in fb_slot.window.lower() and "morning" not in existing_text:
-                            plan.day_plan.append(fb_slot)
-                        elif len(plan.day_plan) < 3:
+                        if (
+                            "night" in fb_slot.window.lower()
+                            and "night" not in existing_text
+                            or "morning" in fb_slot.window.lower()
+                            and "morning" not in existing_text
+                            or len(plan.day_plan) < 3
+                        ):
                             plan.day_plan.append(fb_slot)
 
                 # Guardrail validation check
                 is_compliant, violations = self.validator.check_guardrail_compliance(
-                    plan,
-                    risk_data.overall_household_risk
+                    plan, risk_data.overall_household_risk
                 )
                 if not is_compliant:
-                    logger.warning("Gemini plan guardrail violation on attempt %d: %s", attempt + 1, violations)
+                    logger.warning(
+                        "Gemini plan guardrail violation on attempt %d: %s", attempt + 1, violations
+                    )
                     prompt += f"\n\nCRITICAL FIX: Your previous plan violated safety guardrails ({', '.join(violations)}). Strictly obey HARD_GUARDRAILS."
                     continue
 
@@ -258,12 +285,11 @@ Member Evaluations:
                 logger.warning("Gemini call attempt %d failed: %s", attempt + 1, e)
 
         # If both attempts fail, return safe fallback
-        logger.warning("LLM generation failed after retries. Returning safe deterministic fallback plan.")
+        logger.warning(
+            "LLM generation failed after retries. Returning safe deterministic fallback plan."
+        )
         return self.validator.generate_deterministic_fallback(
-            profile=profile,
-            aqi_data=aqi_data,
-            risk_data=risk_data,
-            impact_actions=impact_actions
+            profile=profile, aqi_data=aqi_data, risk_data=risk_data, impact_actions=impact_actions
         )
 
     async def answer_chat(self, profile_id: str, message: str) -> ChatResponse:
@@ -278,11 +304,17 @@ Member Evaluations:
         self.chat_repo.add_message(profile_id, "user", message)
 
         # Retrieve facts and chat history
-        aqi_data = await self.aqi_service.get_aqi_data(lat=profile.lat, lon=profile.lon, city=profile.city)
-        risk_data = self.risk_engine.evaluate_household_risk(base_category=aqi_data.category, profile=profile)
+        aqi_data = await self.aqi_service.get_aqi_data(
+            lat=profile.lat, lon=profile.lon, city=profile.city
+        )
+        risk_data = self.risk_engine.evaluate_household_risk(
+            base_category=aqi_data.category, profile=profile
+        )
         history = self.chat_repo.get_history(profile_id, limit=6)
 
-        history_text = "\n".join([f"{h['role'].capitalize()}: {h['message']}" for h in history[:-1]])
+        history_text = "\n".join(
+            [f"{h['role'].capitalize()}: {h['message']}" for h in history[:-1]]
+        )
 
         if not self.client:
             # Deterministic grounded responder
@@ -293,32 +325,23 @@ Member Evaluations:
                 f"Keep windows closed and run HEPA filtration indoors."
             )
             self.chat_repo.add_message(profile_id, "assistant", reply)
-            return ChatResponse(
-                profile_id=profile_id,
-                reply=reply,
-                disclaimer=STANDARD_DISCLAIMER
-            )
+            return ChatResponse(profile_id=profile_id, reply=reply, disclaimer=STANDARD_DISCLAIMER)
 
         context_block = self.build_context_block(profile, aqi_data, risk_data)
         chat_template = self._load_prompt_template("chat_prompt.txt")
         system_instruction = self._load_prompt_template("system_prompt.txt")
 
         prompt = (
-            chat_template
-            .replace("{context_block}", context_block)
+            chat_template.replace("{context_block}", context_block)
             .replace("{chat_history}", history_text if history_text else "No prior turns.")
             .replace("{user_message}", message)
         )
 
         try:
             config = types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.3
+                system_instruction=system_instruction, temperature=0.3
             )
-            response = self._generate_with_fallback(
-                contents=prompt,
-                config=config
-            )
+            response = self._generate_with_fallback(contents=prompt, config=config)
             reply = response.text.strip()
             # If model wrapped response in JSON (e.g. {"response": "..."}), extract clean text
             if reply.startswith("{") and reply.endswith("}"):
@@ -340,32 +363,30 @@ Member Evaluations:
             )
 
         self.chat_repo.add_message(profile_id, "assistant", reply)
-        return ChatResponse(
-            profile_id=profile_id,
-            reply=reply,
-            disclaimer=STANDARD_DISCLAIMER
-        )
+        return ChatResponse(profile_id=profile_id, reply=reply, disclaimer=STANDARD_DISCLAIMER)
 
     async def generate_community_advisory(
         self,
         lat: float,
         lon: float,
-        city: Optional[str] = None,
-        audience: str = "Apartment Society & School RWA"
+        city: str | None = None,
+        audience: str = "Apartment Society & School RWA",
     ) -> CommunityAdvisoryResponse:
         """Generate a one-page actionable community advisory for apartment societies, schools, or RWAs."""
         aqi_data = await self.aqi_service.get_aqi_data(lat=lat, lon=lon, city=city)
         cat = aqi_data.category
         city_name = aqi_data.city or "Local Area"
 
-        title = f"Urgent Community Air Quality Advisory: {cat.upper()} Pollution Alert ({city_name})"
+        title = (
+            f"Urgent Community Air Quality Advisory: {cat.upper()} Pollution Alert ({city_name})"
+        )
 
         actions = [
             "Strictly prohibit open burning of garden leaves, horticultural waste, and trash in society premises.",
             "Equip security guards and facility staff on night duty with electric heaters and certified N95 masks.",
             "Shift school morning assemblies and children's sports classes indoors; suspend outdoor sports during inversion peaks.",
             "Promote society carpooling and shared school transport to minimize local tailpipe congestion.",
-            "Ensure regular wet cleaning/washing of internal society paved roads instead of dry broom sweeping."
+            "Ensure regular wet cleaning/washing of internal society paved roads instead of dry broom sweeping.",
         ]
 
         content = (
@@ -384,5 +405,5 @@ Member Evaluations:
             advisory_title=title,
             advisory_content=content,
             immediate_actions=actions,
-            disclaimer=STANDARD_DISCLAIMER
+            disclaimer=STANDARD_DISCLAIMER,
         )

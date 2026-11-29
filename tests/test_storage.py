@@ -1,11 +1,13 @@
 """Unit tests for SQLite storage layer and repositories."""
-import time
+
 import pytest
+
+from backend.models.profile import HouseholdMember, ProfileCreate
+from storage.aqi_cache_repo import AqiCacheRepository
+from storage.chat_repo import ChatRepository
 from storage.database import init_db
 from storage.profile_repo import ProfileRepository
-from storage.chat_repo import ChatRepository
-from storage.aqi_cache_repo import AqiCacheRepository
-from backend.models.profile import ProfileCreate, HouseholdMember
+
 
 @pytest.fixture
 def temp_db(tmp_path):
@@ -13,17 +15,20 @@ def temp_db(tmp_path):
     init_db(db_file)
     return db_file
 
+
 def test_profile_repository_crud(temp_db):
     repo = ProfileRepository(temp_db)
 
     # 1. Create Profile
     profile_in = ProfileCreate(
         city="Delhi",
-        lat=28.6139, # Should round to 28.61
-        lon=77.2090, # Should round to 77.21
+        lat=28.6139,  # Should round to 28.61
+        lon=77.2090,  # Should round to 77.21
         members=[
-            HouseholdMember(label="Elderly Mother", age_band="elder", conditions=["asthma", "heart_condition"]),
-            HouseholdMember(label="Toddler", age_band="child", under_5=True, conditions=[])
+            HouseholdMember(
+                label="Elderly Mother", age_band="elder", conditions=["asthma", "heart_condition"]
+            ),
+            HouseholdMember(label="Toddler", age_band="child", under_5=True, conditions=[]),
         ],
         home_type="apartment",
         cooking_fuel="lpg",
@@ -32,7 +37,7 @@ def test_profile_repository_crud(temp_db):
         work_from_home=False,
         owns_purifier=True,
         owns_masks=True,
-        language="en"
+        language="en",
     )
     profile = repo.create(profile_in)
     assert profile.id is not None
@@ -62,7 +67,7 @@ def test_profile_repository_crud(temp_db):
         work_from_home=True,
         owns_purifier=True,
         owns_masks=True,
-        language="hi"
+        language="hi",
     )
     updated = repo.update(profile.id, update_data)
     assert updated is not None
@@ -75,6 +80,7 @@ def test_profile_repository_crud(temp_db):
     assert len(all_profiles) >= 1
     assert any(p.id == profile.id for p in all_profiles)
 
+
 def test_chat_repository(temp_db):
     profile_repo = ProfileRepository(temp_db)
     chat_repo = ChatRepository(temp_db)
@@ -85,13 +91,15 @@ def test_chat_repository(temp_db):
             city="Mumbai",
             lat=19.07,
             lon=72.88,
-            members=[HouseholdMember(age_band="adult", conditions=[])]
+            members=[HouseholdMember(age_band="adult", conditions=[])],
         )
     )
 
     # Add messages
     chat_repo.add_message(profile.id, "user", "Can my child play outside today?")
-    chat_repo.add_message(profile.id, "assistant", "Based on current AQI, outdoor play is not advised.")
+    chat_repo.add_message(
+        profile.id, "assistant", "Based on current AQI, outdoor play is not advised."
+    )
     chat_repo.add_message(profile.id, "user", "What about in the afternoon?")
 
     history = chat_repo.get_history(profile.id, limit=10)
@@ -106,6 +114,7 @@ def test_chat_repository(temp_db):
     assert len(recent) == 2
     assert recent[0]["role"] == "assistant"
     assert recent[1]["role"] == "user"
+
 
 def test_aqi_cache_repository(temp_db):
     cache_repo = AqiCacheRepository(temp_db)
@@ -128,7 +137,7 @@ def test_aqi_cache_repository(temp_db):
     assert age >= 0.0
 
     # 4. Expired fresh get, but stale hit available
-    hit_expired = cache_repo.get(key, max_age_seconds=-1) # forced expiration
+    hit_expired = cache_repo.get(key, max_age_seconds=-1)  # forced expiration
     assert hit_expired is None
     stale_hit = cache_repo.get_stale(key)
     assert stale_hit is not None

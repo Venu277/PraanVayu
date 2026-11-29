@@ -1,3 +1,5 @@
+'use strict';
+
 /**
  * PraanVayu Household Members Management Module
  * Enforces canonical age bands and dynamic condition rules
@@ -49,7 +51,7 @@ export async function initMembers() {
 }
 
 function generateId() {
-  return 'm_' + Math.random().toString(36).substr(2, 9);
+  return 'm_' + Math.random().toString(36).slice(2, 11);
 }
 
 /**

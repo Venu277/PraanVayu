@@ -1,14 +1,17 @@
 """Repository for persisting, retrieving, and migrating household profiles."""
+
 import json
 import logging
 from datetime import datetime
-from typing import List, Optional, Dict, Any
-from backend.models.profile import Profile, ProfileCreate, HouseholdMember, get_member_rules
+from typing import Any
+
+from backend.models.profile import HouseholdMember, Profile, ProfileCreate, get_member_rules
 from storage.database import get_connection, init_db
 
 logger = logging.getLogger("praanvayu.profile_repo")
 
-def migrate_member_data(m: Dict[str, Any]) -> Dict[str, Any]:
+
+def migrate_member_data(m: dict[str, Any]) -> dict[str, Any]:
     """
     Migrate legacy member data to canonical age bands and drop invalid conditions.
     Old format mappings:
@@ -59,11 +62,12 @@ def migrate_member_data(m: Dict[str, Any]) -> Dict[str, Any]:
         "conditions": valid_conditions,
         "under_5": under_5 if new_band == "child" else False,
         "nickname": nickname,
-        "label": label
+        "label": label,
     }
 
+
 class ProfileRepository:
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         self.db_path = db_path
         init_db(db_path)
         self.migrate_legacy_profiles()
@@ -82,13 +86,20 @@ class ProfileRepository:
                     migrated = [migrate_member_data(m) for m in members_data]
                     # Ensure at least 1 member
                     if not migrated:
-                        migrated = [{"age_band": "adult", "conditions": [], "under_5": False, "label": "Adult 1"}]
+                        migrated = [
+                            {
+                                "age_band": "adult",
+                                "conditions": [],
+                                "under_5": False,
+                                "label": "Adult 1",
+                            }
+                        ]
                     migrated_json = json.dumps(migrated)
                     if migrated_json != r["members"]:
                         with conn:
                             conn.execute(
                                 "UPDATE profiles SET members = ? WHERE id = ?",
-                                (migrated_json, p_id)
+                                (migrated_json, p_id),
                             )
                 except Exception as e:
                     logger.warning("Error migrating profile %s: %s", p_id, e)
@@ -99,7 +110,9 @@ class ProfileRepository:
         members_data = json.loads(row["members"])
         migrated = [migrate_member_data(m) for m in members_data]
         if not migrated:
-            migrated = [{"age_band": "adult", "conditions": [], "under_5": False, "label": "Adult 1"}]
+            migrated = [
+                {"age_band": "adult", "conditions": [], "under_5": False, "label": "Adult 1"}
+            ]
         members = [HouseholdMember(**m) for m in migrated]
         return Profile(
             id=row["id"],
@@ -116,7 +129,7 @@ class ProfileRepository:
             owns_masks=bool(row["owns_masks"]),
             language=row["language"],
             created_at=row["created_at"],
-            updated_at=row["updated_at"]
+            updated_at=row["updated_at"],
         )
 
     def create(self, profile_data: ProfileCreate) -> Profile:
@@ -124,34 +137,37 @@ class ProfileRepository:
         conn = get_connection(self.db_path)
         try:
             with conn:
-                conn.execute("""
+                conn.execute(
+                    """
                     INSERT INTO profiles (
                         id, city, lat, lon, members, home_type, cooking_fuel,
                         commute_mode, commute_km, work_from_home, owns_purifier,
                         owns_masks, language, created_at, updated_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    profile.id,
-                    profile.city,
-                    profile.lat,
-                    profile.lon,
-                    json.dumps([m.model_dump() for m in profile.members]),
-                    profile.home_type,
-                    profile.cooking_fuel,
-                    profile.commute_mode,
-                    profile.commute_km,
-                    1 if profile.work_from_home else 0,
-                    1 if profile.owns_purifier else 0,
-                    1 if profile.owns_masks else 0,
-                    profile.language,
-                    profile.created_at,
-                    profile.updated_at
-                ))
+                """,
+                    (
+                        profile.id,
+                        profile.city,
+                        profile.lat,
+                        profile.lon,
+                        json.dumps([m.model_dump() for m in profile.members]),
+                        profile.home_type,
+                        profile.cooking_fuel,
+                        profile.commute_mode,
+                        profile.commute_km,
+                        1 if profile.work_from_home else 0,
+                        1 if profile.owns_purifier else 0,
+                        1 if profile.owns_masks else 0,
+                        profile.language,
+                        profile.created_at,
+                        profile.updated_at,
+                    ),
+                )
             return profile
         finally:
             conn.close()
 
-    def get(self, profile_id: str) -> Optional[Profile]:
+    def get(self, profile_id: str) -> Profile | None:
         conn = get_connection(self.db_path)
         try:
             cursor = conn.cursor()
@@ -163,12 +179,13 @@ class ProfileRepository:
         finally:
             conn.close()
 
-    def update(self, profile_id: str, profile_data: ProfileCreate) -> Optional[Profile]:
+    def update(self, profile_id: str, profile_data: ProfileCreate) -> Profile | None:
         now = datetime.utcnow().isoformat()
         conn = get_connection(self.db_path)
         try:
             with conn:
-                cursor = conn.execute("""
+                cursor = conn.execute(
+                    """
                     UPDATE profiles SET
                         city = ?,
                         lat = ?,
@@ -184,29 +201,31 @@ class ProfileRepository:
                         language = ?,
                         updated_at = ?
                     WHERE id = ?
-                """, (
-                    profile_data.city,
-                    profile_data.lat,
-                    profile_data.lon,
-                    json.dumps([m.model_dump() for m in profile_data.members]),
-                    profile_data.home_type,
-                    profile_data.cooking_fuel,
-                    profile_data.commute_mode,
-                    profile_data.commute_km,
-                    1 if profile_data.work_from_home else 0,
-                    1 if profile_data.owns_purifier else 0,
-                    1 if profile_data.owns_masks else 0,
-                    profile_data.language,
-                    now,
-                    profile_id
-                ))
+                """,
+                    (
+                        profile_data.city,
+                        profile_data.lat,
+                        profile_data.lon,
+                        json.dumps([m.model_dump() for m in profile_data.members]),
+                        profile_data.home_type,
+                        profile_data.cooking_fuel,
+                        profile_data.commute_mode,
+                        profile_data.commute_km,
+                        1 if profile_data.work_from_home else 0,
+                        1 if profile_data.owns_purifier else 0,
+                        1 if profile_data.owns_masks else 0,
+                        profile_data.language,
+                        now,
+                        profile_id,
+                    ),
+                )
                 if cursor.rowcount == 0:
                     return None
             return self.get(profile_id)
         finally:
             conn.close()
 
-    def list_all(self, limit: int = 50) -> List[Profile]:
+    def list_all(self, limit: int = 50) -> list[Profile]:
         conn = get_connection(self.db_path)
         try:
             cursor = conn.cursor()

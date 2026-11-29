@@ -1,19 +1,21 @@
 """Test static data files loading and schema validation."""
+
 import json
-from pathlib import Path
+
 from backend.models.static_data import (
     CityItem,
     CpcbBreakpointsData,
     GuardrailsData,
     ImpactTableData,
-    MemberRulesData
+    MemberRulesData,
 )
 from main.config import settings
+
 
 def test_cities_json():
     path = settings.DATA_DIR / "cities.json"
     assert path.exists(), f"Missing {path}"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     assert isinstance(data, list)
     assert len(data) >= 10
@@ -23,10 +25,11 @@ def test_cities_json():
     assert "mumbai" in city_ids
     assert "bengaluru" in city_ids
 
+
 def test_cpcb_breakpoints_json():
     path = settings.DATA_DIR / "cpcb_breakpoints.json"
     assert path.exists(), f"Missing {path}"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     parsed = CpcbBreakpointsData(**data)
     category_names = [c.name for c in parsed.categories]
@@ -37,10 +40,11 @@ def test_cpcb_breakpoints_json():
         assert "pm25" in cat.breakpoints
         assert "pm10" in cat.breakpoints
 
+
 def test_guardrails_json():
     path = settings.DATA_DIR / "guardrails.json"
     assert path.exists(), f"Missing {path}"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     parsed = GuardrailsData(**data)
     assert "Severe" in parsed.levels
@@ -49,10 +53,11 @@ def test_guardrails_json():
     assert parsed.levels["Good"].outdoor_exercise_allowed
     assert parsed.disclaimer
 
+
 def test_impact_table_json():
     path = settings.DATA_DIR / "impact_table.json"
     assert path.exists(), f"Missing {path}"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     parsed = ImpactTableData(**data)
     assert "Indicative ranges" in parsed.disclaimer
@@ -69,13 +74,14 @@ def test_impact_table_json():
         "zero_waste_burning",
         "seal_draft_gaps",
         "diy_box_fan_filter",
-        "houseplants"
+        "houseplants",
     ]
     for req in required_actions:
         assert req in action_ids, f"Missing required impact action: {req}"
     # Verify houseplants has low confidence
     houseplants = next(a for a in parsed.actions if a.id == "houseplants")
     assert houseplants.confidence == "Low"
+
 
 def test_prompt_templates():
     prompts_dir = settings.DATA_DIR / "prompts"
@@ -85,10 +91,11 @@ def test_prompt_templates():
         content = p.read_text(encoding="utf-8")
         assert len(content) > 100
 
+
 def test_member_rules_json():
     path = settings.DATA_DIR / "member_rules.json"
     assert path.exists(), f"Missing {path}"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     parsed = MemberRulesData(**data)
     band_ids = [b.id for b in parsed.age_bands]

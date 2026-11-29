@@ -1,25 +1,26 @@
 """PraanVayu main application entry point."""
-import time
+
 import logging
-from pathlib import Path
+import time
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from backend.api.city_routes import router as city_router
 from backend.api.aqi_routes import router as aqi_router
-from backend.api.risk_routes import router as risk_router
-from backend.api.profile_routes import router as profile_router
-from backend.api.plan_routes import router as plan_router
+from backend.api.city_routes import router as city_router
 from backend.api.member_rules_routes import router as member_rules_router
+from backend.api.plan_routes import router as plan_router
+from backend.api.profile_routes import router as profile_router
+from backend.api.risk_routes import router as risk_router
 from main.config import settings
 from storage.database import init_db
 
 # Configure logging
 logging.basicConfig(
     level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO),
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("praanvayu.main")
 
@@ -31,7 +32,7 @@ app = FastAPI(
     description="GenAI-powered Urban Air Quality Assistant",
     version="1.0.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
 )
 
 # CORS Middleware
@@ -42,6 +43,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # Request logging middleware
 @app.middleware("http")
@@ -54,21 +56,26 @@ async def log_requests(request: Request, call_next):
         request.method,
         request.url.path,
         response.status_code,
-        duration_ms
+        duration_ms,
     )
     return response
+
 
 # Global exception handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.error("Unhandled server exception at %s %s: %s", request.method, request.url.path, exc, exc_info=True)
+    logger.error(
+        "Unhandled server exception at %s %s: %s",
+        request.method,
+        request.url.path,
+        exc,
+        exc_info=True,
+    )
     return JSONResponse(
         status_code=500,
-        content={
-            "detail": f"Server error: {str(exc)}",
-            "error_type": exc.__class__.__name__
-        }
+        content={"detail": f"Server error: {str(exc)}", "error_type": exc.__class__.__name__},
     )
+
 
 # Include API Routers
 app.include_router(city_router)
@@ -78,6 +85,7 @@ app.include_router(profile_router)
 app.include_router(plan_router)
 app.include_router(member_rules_router)
 
+
 @app.get("/api/health", tags=["System"])
 async def health_check():
     """Health check endpoint to verify service operational status."""
@@ -85,12 +93,14 @@ async def health_check():
         "status": "ok",
         "service": "PraanVayu",
         "environment": settings.ENVIRONMENT,
-        "version": "1.0.0"
+        "version": "1.0.0",
     }
+
 
 # Frontend routes & static files
 frontend_path = settings.FRONTEND_DIR
 logger.info("Frontend path: %s | exists: %s", frontend_path, frontend_path.exists())
+
 
 @app.get("/dashboard", include_in_schema=False)
 async def serve_dashboard():
@@ -99,12 +109,20 @@ async def serve_dashboard():
         return FileResponse(dashboard_file)
     return JSONResponse(status_code=404, content={"detail": "dashboard.html not found"})
 
+
 @app.get("/", include_in_schema=False)
 async def serve_index():
     index_file = frontend_path / "index.html"
     if index_file.exists():
         return FileResponse(index_file)
-    return JSONResponse(status_code=200, content={"message": "PraanVayu API is running. Frontend not found at expected path.", "frontend_path": str(frontend_path)})
+    return JSONResponse(
+        status_code=200,
+        content={
+            "message": "PraanVayu API is running. Frontend not found at expected path.",
+            "frontend_path": str(frontend_path),
+        },
+    )
+
 
 # Mount static assets only if the directory exists
 if frontend_path.exists():

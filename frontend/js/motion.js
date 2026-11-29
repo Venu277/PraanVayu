@@ -1,3 +1,5 @@
+'use strict';
+
 /**
  * PraanVayu Motion Engine
  * Lightweight, 60fps vanilla JS motion & bidirectional reverse scroll controller

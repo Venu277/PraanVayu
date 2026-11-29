@@ -1,12 +1,14 @@
 """Personalized Plan, Chat, and Community Advisory API routes."""
+
 from fastapi import APIRouter, HTTPException
+
 from backend.models.plan import (
-    PlanRequest,
-    PersonalizedPlan,
     ChatRequest,
     ChatResponse,
     CommunityAdvisoryRequest,
-    CommunityAdvisoryResponse
+    CommunityAdvisoryResponse,
+    PersonalizedPlan,
+    PlanRequest,
 )
 from backend.services.llm_service import LlmService
 from storage.profile_repo import ProfileRepository
@@ -14,6 +16,7 @@ from storage.profile_repo import ProfileRepository
 router = APIRouter(prefix="/api", tags=["Plan & Chat"])
 llm_service = LlmService()
 profile_repo = ProfileRepository()
+
 
 @router.post("/plan", response_model=PersonalizedPlan)
 async def generate_plan(request: PlanRequest):
@@ -29,20 +32,17 @@ async def generate_plan(request: PlanRequest):
 
     if not profile:
         raise HTTPException(
-            status_code=400,
-            detail="Either profile data or a valid profile_id must be provided"
+            status_code=400, detail="Either profile data or a valid profile_id must be provided"
         )
 
     try:
         plan = await llm_service.generate_personalized_plan(
-            profile=profile,
-            lat=request.lat,
-            lon=request.lon,
-            city=request.city
+            profile=profile, lat=request.lat, lon=request.lon, city=request.city
         )
         return plan
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate plan: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate plan: {e!s}") from e
+
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat_interaction(request: ChatRequest):
@@ -51,14 +51,14 @@ async def chat_interaction(request: ChatRequest):
     """
     try:
         response = await llm_service.answer_chat(
-            profile_id=request.profile_id,
-            message=request.message
+            profile_id=request.profile_id, message=request.message
         )
         return response
     except ValueError as ve:
-        raise HTTPException(status_code=404, detail=str(ve))
+        raise HTTPException(status_code=404, detail=str(ve)) from ve
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Chat processing failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Chat processing failed: {e!s}") from e
+
 
 @router.post("/community-advisory", response_model=CommunityAdvisoryResponse)
 async def generate_community_advisory_endpoint(request: CommunityAdvisoryRequest):
@@ -70,8 +70,8 @@ async def generate_community_advisory_endpoint(request: CommunityAdvisoryRequest
             lat=request.lat,
             lon=request.lon,
             city=request.city,
-            audience=request.audience or "Apartment Society & School RWA"
+            audience=request.audience or "Apartment Society & School RWA",
         )
         return advisory
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate advisory: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate advisory: {e!s}") from e

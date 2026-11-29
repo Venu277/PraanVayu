@@ -1,11 +1,14 @@
 """Application configuration and settings loader."""
+
 import os
 from pathlib import Path
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 IS_VERCEL = bool(os.environ.get("VERCEL"))
+
 
 class Settings(BaseSettings):
     # App Paths
@@ -14,7 +17,7 @@ class Settings(BaseSettings):
     FRONTEND_DIR: Path = BASE_DIR / "frontend"
     STORAGE_DIR: Path = Path("/tmp") if IS_VERCEL else (BASE_DIR / "storage")
     DB_DIR: Path = Path("/tmp") if IS_VERCEL else (BASE_DIR / "storage" / "db")
-    
+
     # Gemini
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash-lite"
@@ -26,7 +29,9 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
 
     # Database
-    DATABASE_PATH: str = "/tmp/praanvayu.db" if IS_VERCEL else str(BASE_DIR / "storage" / "db" / "praanvayu.db")
+    DATABASE_PATH: str = (
+        "/tmp/praanvayu.db" if IS_VERCEL else str(BASE_DIR / "storage" / "db" / "praanvayu.db")
+    )
 
     @model_validator(mode="after")
     def force_vercel_settings(self):
@@ -38,10 +43,9 @@ class Settings(BaseSettings):
         return self
 
     model_config = SettingsConfigDict(
-        env_file=str(BASE_DIR / ".env"),
-        env_file_encoding="utf-8",
-        extra="ignore"
+        env_file=str(BASE_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
     )
+
 
 settings = Settings()
 

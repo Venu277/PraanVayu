@@ -1,3 +1,5 @@
+'use strict';
+
 /**
  * PraanVayu Chatbot Controller
  * Circular floating trigger morphing into grounded chat window

@@ -1,8 +1,11 @@
 """Test frontend static serving, landing page, and dashboard route."""
+
 from fastapi.testclient import TestClient
+
 from main.main import app
 
 client = TestClient(app)
+
 
 def test_serve_index_html():
     res = client.get("/")
@@ -11,10 +14,12 @@ def test_serve_index_html():
     assert "Plan your family safety" in res.text
     assert "How it works" in res.text
 
+
 def test_serve_dashboard_html():
     res = client.get("/dashboard")
     assert res.status_code == 200
     assert "PraanVayu" in res.text
+
 
 def test_serve_static_files():
     res_css = client.get("/css/tokens.css")

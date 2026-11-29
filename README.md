@@ -6,6 +6,9 @@
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python)](https://python.org)
 [![Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash_Lite-8E75B2?style=for-the-badge&logo=googlegemini)](https://ai.google.dev)
 [![Tests Passing](https://img.shields.io/badge/Tests-58%20Passed-brightgreen?style=for-the-badge)](tests/)
+[![Code Style: Ruff](https://img.shields.io/badge/Code_Style-Ruff-000000?style=for-the-badge&logo=ruff)](https://github.com/astral-sh/ruff)
+[![Linting: Flake8](https://img.shields.io/badge/Linting-Flake8-informational?style=for-the-badge)](https://flake8.pycqa.org)
+[![Type Safety: Pydantic v2](https://img.shields.io/badge/Type_Safety-Pydantic_v2-e92063?style=for-the-badge&logo=pydantic)](https://docs.pydantic.dev)
 
 > **Live Deployment:** [https://praanvayu.vercel.app](https://praanvayu.vercel.app)  
 > **Dashboard:** [https://praanvayu.vercel.app/dashboard](https://praanvayu.vercel.app/dashboard)
@@ -225,17 +228,24 @@ Open your browser:
 
 ---
 
-## 🧪 Running Tests
+## 🧪 Running Tests & Quality Checks
 
 The test suite covers all calculation engines, API endpoints, schema validations, guardrail enforcements, and database transactions:
 
 ```bash
+# Run all unit and integration tests
 python -m pytest -v
+
+# Run Ruff linter and import checker (zero errors)
+python -m ruff check .
+
+# Run Flake8 PEP 8 conformance check (zero violations)
+python -m flake8 backend main storage api tests
 ```
 
-Expected output:
+Expected test output:
 ```text
-======================= 58 passed, 1 warning in 5.39s =======================
+======================= 58 passed, 1 warning in 5.05s =======================
 ```
 
 ---

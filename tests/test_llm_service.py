@@ -1,19 +1,23 @@
 """Unit and integration tests for LLM orchestrator, validator, plan, and chat endpoints."""
+
 import json
+from unittest.mock import MagicMock
+
 import pytest
-from unittest.mock import MagicMock, patch, AsyncMock
 from fastapi.testclient import TestClient
-from backend.services.llm_service import LlmService
-from backend.services.validator import PlanValidator
-from backend.services.impact_estimator import ImpactEstimator
-from backend.models.profile import ProfileCreate, HouseholdMember
+
+from backend.models.aqi import AqiResponse, CleanWindow, PollutantBreakdown, WeatherCondition
 from backend.models.plan import PersonalizedPlan
-from backend.models.aqi import AqiResponse, PollutantBreakdown, WeatherCondition, CleanWindow
+from backend.models.profile import HouseholdMember, ProfileCreate
 from backend.models.risk_impact import RiskResponse
 from backend.models.static_data import GuardrailTier
+from backend.services.impact_estimator import ImpactEstimator
+from backend.services.llm_service import LlmService
+from backend.services.validator import PlanValidator
 from main.main import app
 
 client = TestClient(app)
+
 
 @pytest.fixture
 def sample_profile():
@@ -23,7 +27,7 @@ def sample_profile():
         lon=77.21,
         members=[
             HouseholdMember(label="Toddler", age_band="child", under_5=True, conditions=[]),
-            HouseholdMember(label="Grandfather", age_band="elder", conditions=["asthma"])
+            HouseholdMember(label="Grandfather", age_band="elder", conditions=["asthma"]),
         ],
         home_type="apartment",
         cooking_fuel="lpg",
@@ -32,8 +36,9 @@ def sample_profile():
         work_from_home=False,
         owns_purifier=True,
         owns_masks=True,
-        language="en"
+        language="en",
     )
+
 
 @pytest.fixture
 def sample_aqi():
@@ -50,7 +55,7 @@ def sample_aqi():
             humidity=65.0,
             wind_speed=4.0,
             boundary_layer_height=220.0,
-            inversion_hint="Strong surface thermal inversion detected (< 250m mixing depth)."
+            inversion_hint="Strong surface thermal inversion detected (< 250m mixing depth).",
         ),
         clean_windows=[
             CleanWindow(
@@ -60,13 +65,14 @@ def sample_aqi():
                 avg_pm25=95.0,
                 avg_aqi=210,
                 category="Poor",
-                advice="Relatively lowest exposure window. Wear N95 outdoors."
+                advice="Relatively lowest exposure window. Wear N95 outdoors.",
             )
         ],
         is_stale=False,
         cache_age_minutes=0.0,
-        fetched_at="2026-11-28T12:00:00"
+        fetched_at="2026-11-28T12:00:00",
     )
+
 
 @pytest.fixture
 def sample_risk():
@@ -81,10 +87,11 @@ def sample_risk():
             mask_required=True,
             vulnerable_outdoor_allowed=False,
             mandatory_precautions=["Stay strictly indoors.", "Run HEPA filters."],
-            prohibited_actions=["Strictly NO outdoor exercise."]
+            prohibited_actions=["Strictly NO outdoor exercise."],
         ),
-        disclaimer="Emergency guardrails."
+        disclaimer="Emergency guardrails.",
     )
+
 
 def test_context_block_construction(sample_profile, sample_aqi, sample_risk):
     service = LlmService()
@@ -100,6 +107,7 @@ def test_context_block_construction(sample_profile, sample_aqi, sample_risk):
     assert "[EVALUATED IMPACT ACTIONS TABLE]" in ctx
     assert "hepa_purifier" in ctx or "HEPA Air Purifier" in ctx
 
+
 def test_validator_guardrail_check():
     validator = PlanValidator()
     # 1. Compliant plan
@@ -111,7 +119,7 @@ def test_validator_guardrail_check():
         sustainable_swaps=[],
         community_actions=[],
         warning_signs=[],
-        follow_up_questions=[]
+        follow_up_questions=[],
     )
     is_valid, _ = validator.check_guardrail_compliance(clean_plan, "Severe")
     assert is_valid is True
@@ -125,11 +133,12 @@ def test_validator_guardrail_check():
         sustainable_swaps=[],
         community_actions=[],
         warning_signs=[],
-        follow_up_questions=[]
+        follow_up_questions=[],
     )
     is_valid_bad, violations = validator.check_guardrail_compliance(bad_plan, "Severe")
     assert is_valid_bad is False
     assert len(violations) > 0
+
 
 def test_deterministic_fallback_generator(sample_profile, sample_aqi, sample_risk):
     validator = PlanValidator()
@@ -138,7 +147,7 @@ def test_deterministic_fallback_generator(sample_profile, sample_aqi, sample_ris
         profile=sample_profile,
         aqi_data=sample_aqi,
         risk_data=sample_risk,
-        impact_actions=impact_actions
+        impact_actions=impact_actions,
     )
     assert fallback.is_fallback is True
     assert "342" in fallback.summary
@@ -147,6 +156,7 @@ def test_deterministic_fallback_generator(sample_profile, sample_aqi, sample_ris
     assert len(fallback.sustainable_swaps) >= 2
     assert len(fallback.warning_signs) >= 3
     assert "Medical Disclaimer" in fallback.disclaimer
+
 
 @pytest.mark.asyncio
 async def test_llm_service_fallback_without_api_key(sample_profile):
@@ -158,38 +168,62 @@ async def test_llm_service_fallback_without_api_key(sample_profile):
     assert len(plan.day_plan) > 0
     assert "Medical Disclaimer" in plan.disclaimer
 
+
 def test_api_plan_and_chat_endpoints(monkeypatch):
-    from unittest.mock import MagicMock
     mock_resp = MagicMock()
-    mock_resp.text = json.dumps({
-        "summary": "Air quality is severely degraded; protect vulnerable family members.",
-        "risk_headline": "Severe Risk Alert",
-        "day_plan": [
-            {"window": "06:00 - 10:00 Morning Peak", "advice": "Avoid outdoor runs and seal doors", "who": "All", "why": "Nocturnal boundary layer inversion traps particulates"},
-            {"window": "12:00 - 15:00 Cleanest Window", "advice": "Brief ventilation safe if needed", "who": "Adults", "why": "Solar heating elevates boundary layer"},
-            {"window": "19:00 - 22:00 Night Inversion", "advice": "Run HEPA air filtration continuously", "who": "All", "why": "Cooling brings smoke down"}
-        ],
-        "indoor_actions": [
-            {
-                "title": "HEPA Air Purifier",
-                "steps": ["Run in closed room"],
-                "cost": "medium",
-                "impact": {"estimate": "50% - 85% PM2.5 reduction", "confidence": "High", "reasoning": "Mechanical particulate capture"}
-            }
-        ],
-        "sustainable_swaps": [
-            {
-                "title": "Wet Mopping",
-                "replaces": "Dry broom sweeping",
-                "impact": "20% - 40% reduction",
-                "effort": "low"
-            }
-        ],
-        "community_actions": ["Ban open leaf burning"],
-        "warning_signs": ["Acute chest tightness", "Severe wheezing"],
-        "follow_up_questions": ["When can children go out?", "Which mask is best?"]
-    })
-    monkeypatch.setattr("backend.services.llm_service.LlmService._generate_with_fallback", lambda self, contents, config: mock_resp)
+    mock_resp.text = json.dumps(
+        {
+            "summary": "Air quality is severely degraded; protect vulnerable family members.",
+            "risk_headline": "Severe Risk Alert",
+            "day_plan": [
+                {
+                    "window": "06:00 - 10:00 Morning Peak",
+                    "advice": "Avoid outdoor runs and seal doors",
+                    "who": "All",
+                    "why": "Nocturnal boundary layer inversion traps particulates",
+                },
+                {
+                    "window": "12:00 - 15:00 Cleanest Window",
+                    "advice": "Brief ventilation safe if needed",
+                    "who": "Adults",
+                    "why": "Solar heating elevates boundary layer",
+                },
+                {
+                    "window": "19:00 - 22:00 Night Inversion",
+                    "advice": "Run HEPA air filtration continuously",
+                    "who": "All",
+                    "why": "Cooling brings smoke down",
+                },
+            ],
+            "indoor_actions": [
+                {
+                    "title": "HEPA Air Purifier",
+                    "steps": ["Run in closed room"],
+                    "cost": "medium",
+                    "impact": {
+                        "estimate": "50% - 85% PM2.5 reduction",
+                        "confidence": "High",
+                        "reasoning": "Mechanical particulate capture",
+                    },
+                }
+            ],
+            "sustainable_swaps": [
+                {
+                    "title": "Wet Mopping",
+                    "replaces": "Dry broom sweeping",
+                    "impact": "20% - 40% reduction",
+                    "effort": "low",
+                }
+            ],
+            "community_actions": ["Ban open leaf burning"],
+            "warning_signs": ["Acute chest tightness", "Severe wheezing"],
+            "follow_up_questions": ["When can children go out?", "Which mask is best?"],
+        }
+    )
+    monkeypatch.setattr(
+        "backend.services.llm_service.LlmService._generate_with_fallback",
+        lambda self, contents, config: mock_resp,
+    )
     # 1. Create a profile
     prof_payload = {
         "city": "Delhi",
@@ -197,11 +231,11 @@ def test_api_plan_and_chat_endpoints(monkeypatch):
         "lon": 77.21,
         "members": [
             {"label": "Child", "age_band": "child", "under_5": True, "conditions": []},
-            {"label": "Grandfather", "age_band": "elder", "conditions": ["asthma"]}
+            {"label": "Grandfather", "age_band": "elder", "conditions": ["asthma"]},
         ],
         "home_type": "apartment",
         "cooking_fuel": "lpg",
-        "commute_mode": "metro"
+        "commute_mode": "metro",
     }
     prof_resp = client.post("/api/profile", json=prof_payload)
     profile_id = prof_resp.json()["id"]
@@ -216,10 +250,10 @@ def test_api_plan_and_chat_endpoints(monkeypatch):
     assert "disclaimer" in plan_data
 
     # 3. Call /api/chat
-    chat_resp = client.post("/api/chat", json={
-        "profile_id": profile_id,
-        "message": "Can my 4-year-old play outside today?"
-    })
+    chat_resp = client.post(
+        "/api/chat",
+        json={"profile_id": profile_id, "message": "Can my 4-year-old play outside today?"},
+    )
     assert chat_resp.status_code == 200
     chat_data = chat_resp.json()
     assert "reply" in chat_data
@@ -227,11 +261,9 @@ def test_api_plan_and_chat_endpoints(monkeypatch):
     assert chat_data["profile_id"] == profile_id
 
     # 4. Call /api/community-advisory
-    advisory_resp = client.post("/api/community-advisory", json={
-        "lat": 28.61,
-        "lon": 77.21,
-        "city": "Delhi"
-    })
+    advisory_resp = client.post(
+        "/api/community-advisory", json={"lat": 28.61, "lon": 77.21, "city": "Delhi"}
+    )
     assert advisory_resp.status_code == 200
     adv_data = advisory_resp.json()
     assert "advisory_title" in adv_data

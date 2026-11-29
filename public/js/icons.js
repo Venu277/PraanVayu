@@ -1,3 +1,5 @@
+'use strict';
+
 /**
  * PraanVayu Thin-Stroke SVG Icon Library
  * Consistent 24x24 Lucide-style thin-stroke vector icons

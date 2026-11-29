@@ -1,41 +1,27 @@
 """Impact estimator and empirical inhaled dose calculator."""
+
 import json
-from typing import Dict, Any, List, Optional
-from backend.models.static_data import ImpactTableData, ImpactAction
+
 from backend.models.risk_impact import ActivityScenario, WhatIfResponse
+from backend.models.static_data import ImpactAction, ImpactTableData
 from main.config import settings
 
 # EPA / Inhalation Dosimetry breathing rates in m³/hour for child, teen, adult, and elder
-BREATHING_RATES: Dict[str, Dict[str, float]] = {
-    "child": {
-        "rest": 0.3,
-        "light_walk": 0.6,
-        "exercise": 1.2
-    },
-    "teen": {
-        "rest": 0.4,
-        "light_walk": 0.8,
-        "exercise": 1.8
-    },
-    "adult": {
-        "rest": 0.5,
-        "light_walk": 1.0,
-        "exercise": 2.2
-    },
-    "elder": {
-        "rest": 0.45,
-        "light_walk": 0.85,
-        "exercise": 1.6
-    }
+BREATHING_RATES: dict[str, dict[str, float]] = {
+    "child": {"rest": 0.3, "light_walk": 0.6, "exercise": 1.2},
+    "teen": {"rest": 0.4, "light_walk": 0.8, "exercise": 1.8},
+    "adult": {"rest": 0.5, "light_walk": 1.0, "exercise": 2.2},
+    "elder": {"rest": 0.45, "light_walk": 0.85, "exercise": 1.6},
 }
 
 # Fractional particulate penetration factor through masks
-MASK_PENETRATION: Dict[str, float] = {
+MASK_PENETRATION: dict[str, float] = {
     "none": 1.0,
-    "cloth": 0.75,     # ~25% filtration efficiency
+    "cloth": 0.75,  # ~25% filtration efficiency
     "surgical": 0.60,  # ~40% efficiency due to side leakage
-    "n95": 0.05        # ~95% efficiency with perimeter seal
+    "n95": 0.05,  # ~95% efficiency with perimeter seal
 }
+
 
 class ImpactEstimator:
     def __init__(self):
@@ -43,14 +29,14 @@ class ImpactEstimator:
 
     def _load_impact_table(self) -> ImpactTableData:
         path = settings.DATA_DIR / "impact_table.json"
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return ImpactTableData(**data)
 
-    def get_actions(self) -> List[ImpactAction]:
+    def get_actions(self) -> list[ImpactAction]:
         return self.impact_data.actions
 
-    def get_action_by_id(self, action_id: str) -> Optional[ImpactAction]:
+    def get_action_by_id(self, action_id: str) -> ImpactAction | None:
         for act in self.impact_data.actions:
             if act.id == action_id:
                 return act
@@ -77,9 +63,7 @@ class ImpactEstimator:
         return round(dose, 2)
 
     def compare_scenarios(
-        self,
-        scenario_a: ActivityScenario,
-        scenario_b: ActivityScenario
+        self, scenario_a: ActivityScenario, scenario_b: ActivityScenario
     ) -> WhatIfResponse:
         """
         Compare inhaled dose between two scenarios (e.g. 5 PM outdoor jog vs 1 PM walk with N95).
@@ -120,5 +104,5 @@ class ImpactEstimator:
             ratio=ratio,
             reduction_pct=reduction_pct,
             interpretation=interpretation,
-            disclaimer=self.impact_data.disclaimer
+            disclaimer=self.impact_data.disclaimer,
         )

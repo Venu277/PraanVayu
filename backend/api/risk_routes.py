@@ -1,9 +1,11 @@
 """Risk evaluation and what-if scenario comparison API routes."""
+
 from fastapi import APIRouter, HTTPException
+
 from backend.models.risk_impact import RiskRequest, RiskResponse, WhatIfRequest, WhatIfResponse
-from backend.services.risk_engine import RiskEngine
-from backend.services.impact_estimator import ImpactEstimator
 from backend.services.aqi_service import AqiService
+from backend.services.impact_estimator import ImpactEstimator
+from backend.services.risk_engine import RiskEngine
 from storage.profile_repo import ProfileRepository
 
 router = APIRouter(prefix="/api", tags=["Risk & Impact"])
@@ -12,6 +14,7 @@ risk_engine = RiskEngine()
 impact_estimator = ImpactEstimator()
 aqi_service = AqiService()
 profile_repo = ProfileRepository()
+
 
 @router.post("/risk", response_model=RiskResponse)
 async def evaluate_risk(request: RiskRequest):
@@ -27,8 +30,7 @@ async def evaluate_risk(request: RiskRequest):
 
     if not profile:
         raise HTTPException(
-            status_code=400,
-            detail="Either profile data or a valid profile_id must be provided"
+            status_code=400, detail="Either profile data or a valid profile_id must be provided"
         )
 
     # Determine base AQI category
@@ -45,6 +47,7 @@ async def evaluate_risk(request: RiskRequest):
     response = risk_engine.evaluate_household_risk(base_category=category, profile=profile)
     return response
 
+
 @router.post("/whatif", response_model=WhatIfResponse)
 async def compare_whatif_scenarios(request: WhatIfRequest):
     """
@@ -53,6 +56,5 @@ async def compare_whatif_scenarios(request: WhatIfRequest):
     Fully deterministic; returns dose in µg and relative exposure reduction ratio.
     """
     return impact_estimator.compare_scenarios(
-        scenario_a=request.scenario_a,
-        scenario_b=request.scenario_b
+        scenario_a=request.scenario_a, scenario_b=request.scenario_b
     )

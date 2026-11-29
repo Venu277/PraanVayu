@@ -1,6 +1,7 @@
 """Pydantic models for static data files."""
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel
+
 
 class CityItem(BaseModel):
     id: str
@@ -9,9 +10,11 @@ class CityItem(BaseModel):
     lat: float
     lon: float
 
+
 class BreakpointRange(BaseModel):
     c_low: float
     c_high: float
+
 
 class CategoryBreakpoint(BaseModel):
     name: str
@@ -19,10 +22,12 @@ class CategoryBreakpoint(BaseModel):
     aqi_max: int
     color: str
     description: str
-    breakpoints: Dict[str, BreakpointRange]
+    breakpoints: dict[str, BreakpointRange]
+
 
 class CpcbBreakpointsData(BaseModel):
-    categories: List[CategoryBreakpoint]
+    categories: list[CategoryBreakpoint]
+
 
 class GuardrailTier(BaseModel):
     level: str
@@ -30,13 +35,15 @@ class GuardrailTier(BaseModel):
     ventilation_allowed: bool
     mask_required: bool
     vulnerable_outdoor_allowed: bool
-    mandatory_precautions: List[str]
-    prohibited_actions: List[str]
+    mandatory_precautions: list[str]
+    prohibited_actions: list[str]
+
 
 class GuardrailsData(BaseModel):
     version: str
     disclaimer: str
-    levels: Dict[str, GuardrailTier]
+    levels: dict[str, GuardrailTier]
+
 
 class ImpactAction(BaseModel):
     id: str
@@ -49,17 +56,20 @@ class ImpactAction(BaseModel):
     cost: str
     effort: str
     category: str
-    notes: Optional[str] = None
+    notes: str | None = None
+
 
 class ImpactTableData(BaseModel):
     disclaimer: str
-    actions: List[ImpactAction]
+    actions: list[ImpactAction]
+
 
 class AgeBandRule(BaseModel):
     id: str
     label: str
-    allowed_conditions: List[str]
+    allowed_conditions: list[str]
+
 
 class MemberRulesData(BaseModel):
-    age_bands: List[AgeBandRule]
-    conditions: Dict[str, str]
+    age_bands: list[AgeBandRule]
+    conditions: dict[str, str]

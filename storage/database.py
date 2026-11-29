@@ -1,11 +1,13 @@
 """SQLite Database initialization and connection manager."""
+
 import os
 import sqlite3
 from pathlib import Path
-from typing import Optional
+
 from main.config import settings
 
-def get_db_path(custom_path: Optional[str] = None) -> Path:
+
+def get_db_path(custom_path: str | None = None) -> Path:
     if custom_path:
         p = Path(custom_path)
     elif bool(os.environ.get("VERCEL")):
@@ -15,7 +17,8 @@ def get_db_path(custom_path: Optional[str] = None) -> Path:
     p.parent.mkdir(parents=True, exist_ok=True)
     return p
 
-def get_connection(custom_path: Optional[str] = None) -> sqlite3.Connection:
+
+def get_connection(custom_path: str | None = None) -> sqlite3.Connection:
     """Obtain a SQLite database connection with row access configured."""
     db_path = get_db_path(custom_path)
     conn = sqlite3.connect(str(db_path))
@@ -23,7 +26,8 @@ def get_connection(custom_path: Optional[str] = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
-def init_db(custom_path: Optional[str] = None) -> None:
+
+def init_db(custom_path: str | None = None) -> None:
     """Create tables and indexes if they do not exist."""
     conn = get_connection(custom_path)
     try:
@@ -56,7 +60,7 @@ def init_db(custom_path: Optional[str] = None) -> None:
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
             );
 
-            CREATE INDEX IF NOT EXISTS idx_chat_profile 
+            CREATE INDEX IF NOT EXISTS idx_chat_profile
             ON chat_history(profile_id, created_at);
 
             CREATE TABLE IF NOT EXISTS aqi_cache (
@@ -65,7 +69,7 @@ def init_db(custom_path: Optional[str] = None) -> None:
                 payload TEXT NOT NULL
             );
 
-            CREATE INDEX IF NOT EXISTS idx_aqi_cached_at 
+            CREATE INDEX IF NOT EXISTS idx_aqi_cached_at
             ON aqi_cache(cached_at);
             """)
     finally:

@@ -1,36 +1,38 @@
 """Service for retrieving, calculating CPCB AQI, and caching air quality & weather data."""
+
 import asyncio
 import json
 import logging
 from datetime import datetime
-from pathlib import Path
-from typing import Optional, List, Dict, Any, Tuple
+from typing import Any
+
 import httpx
 
 from backend.models.aqi import (
     AqiResponse,
+    CleanWindow,
+    HourlyForecastPoint,
     PollutantBreakdown,
     WeatherCondition,
-    CleanWindow,
-    HourlyForecastPoint
 )
-from storage.aqi_cache_repo import AqiCacheRepository
 from main.config import settings
+from storage.aqi_cache_repo import AqiCacheRepository
 
 logger = logging.getLogger("praanvayu.aqi")
 
+
 class AqiService:
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         self.cache_repo = AqiCacheRepository(db_path)
         self.breakpoints_data = self._load_breakpoints()
 
-    def _load_breakpoints(self) -> List[Dict[str, Any]]:
+    def _load_breakpoints(self) -> list[dict[str, Any]]:
         path = settings.DATA_DIR / "cpcb_breakpoints.json"
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return data["categories"]
 
-    def compute_subindex(self, pollutant: str, concentration: float) -> Tuple[int, str]:
+    def compute_subindex(self, pollutant: str, concentration: float) -> tuple[int, str]:
         """
         Compute the CPCB sub-index for a specific pollutant using linear interpolation.
         Returns: (subindex_value, category_name)
@@ -52,7 +54,9 @@ class AqiService:
                 if c_high == c_low:
                     subindex = i_low
                 else:
-                    subindex = i_low + ((i_high - i_low) / (c_high - c_low)) * (concentration - c_low)
+                    subindex = i_low + ((i_high - i_low) / (c_high - c_low)) * (
+                        concentration - c_low
+                    )
                 return round(subindex), cat["name"]
 
         # If concentration exceeds the highest breakpoint:
@@ -70,10 +74,12 @@ class AqiService:
             rate = (i_high - i_low) / max((c_high - c_low), 1.0)
             subindex = i_high + (rate * extra)
             return round(min(subindex, 999)), "Severe"
-        
+
         return 500, "Severe"
 
-    def compute_overall_aqi(self, pollutants: Dict[str, float]) -> Tuple[int, str, str, Dict[str, int]]:
+    def compute_overall_aqi(
+        self, pollutants: dict[str, float]
+    ) -> tuple[int, str, str, dict[str, int]]:
         """
         Compute overall CPCB AQI from pollutant concentrations.
         Returns: (overall_aqi, category, dominant_pollutant, subindices_dict)
@@ -108,7 +114,7 @@ class AqiService:
         pollutant_display = "PM2.5" if dominant_pollutant == "pm25" else dominant_pollutant.upper()
         return overall_aqi, category, pollutant_display, subindices
 
-    def analyze_inversion(self, blh: Optional[float], wind_speed: float, temp: float) -> str:
+    def analyze_inversion(self, blh: float | None, wind_speed: float, temp: float) -> str:
         """Evaluate whether atmospheric thermal inversion is trapping ground-level pollution."""
         if blh is not None and blh < 250:
             return "Strong surface thermal inversion detected (< 250m mixing depth). Stagnant air is trapping pollutants near ground level."
@@ -119,7 +125,9 @@ class AqiService:
         else:
             return "Active atmospheric mixing. Elevated boundary layer facilitates moderate dispersion of ground emissions."
 
-    def detect_cleanest_windows(self, hourly_points: List[HourlyForecastPoint]) -> List[CleanWindow]:
+    def detect_cleanest_windows(
+        self, hourly_points: list[HourlyForecastPoint]
+    ) -> list[CleanWindow]:
         """
         Identify the 1-2 cleanest 3-hour windows over the next 24-48 hours.
         """
@@ -128,10 +136,10 @@ class AqiService:
 
         # We evaluate rolling 3-hour blocks
         window_size = 3
-        best_windows: List[Tuple[float, int, HourlyForecastPoint, HourlyForecastPoint]] = []
+        best_windows: list[tuple[float, int, HourlyForecastPoint, HourlyForecastPoint]] = []
 
         for i in range(len(hourly_points) - window_size + 1):
-            subset = hourly_points[i:i + window_size]
+            subset = hourly_points[i : i + window_size]
             avg_pm25 = sum(p.pm25 for p in subset) / window_size
             avg_aqi = round(sum(p.aqi for p in subset) / window_size)
             best_windows.append((avg_pm25, avg_aqi, subset[0], subset[-1]))
@@ -157,27 +165,31 @@ class AqiService:
                 advice = "Diurnal dispersion peak. Safest window for necessary outdoor travel or brief errands."
             elif avg_aqi <= 300:
                 cat = "Poor"
-                advice = "Lowest pollution period today. Step out only if necessary; wear an N95 mask."
+                advice = (
+                    "Lowest pollution period today. Step out only if necessary; wear an N95 mask."
+                )
             else:
                 cat = "Very Poor"
                 advice = "Relatively lowest exposure window, but ambient air remains hazardous. Wear N95 outdoors."
 
-            results.append(CleanWindow(
-                start_time=start_p.time,
-                end_time=end_p.time,
-                duration_hours=window_size,
-                avg_pm25=round(avg_pm25, 1),
-                avg_aqi=avg_aqi,
-                category=cat,
-                advice=advice
-            ))
+            results.append(
+                CleanWindow(
+                    start_time=start_p.time,
+                    end_time=end_p.time,
+                    duration_hours=window_size,
+                    avg_pm25=round(avg_pm25, 1),
+                    avg_aqi=avg_aqi,
+                    category=cat,
+                    advice=advice,
+                )
+            )
 
             if len(results) >= 2:
                 break
 
         return results
 
-    async def fetch_live_data(self, lat: float, lon: float) -> Dict[str, Any]:
+    async def fetch_live_data(self, lat: float, lon: float) -> dict[str, Any]:
         """Fetch raw air quality and weather forecasts from Open-Meteo."""
         aq_url = (
             f"https://air-quality-api.open-meteo.com/v1/air-quality"
@@ -195,23 +207,13 @@ class AqiService:
         )
 
         async with httpx.AsyncClient(timeout=12.0) as client:
-            resp_aq, resp_w = await asyncio.gather(
-                client.get(aq_url),
-                client.get(weather_url)
-            )
+            resp_aq, resp_w = await asyncio.gather(client.get(aq_url), client.get(weather_url))
             resp_aq.raise_for_status()
             resp_w.raise_for_status()
-            return {
-                "air_quality": resp_aq.json(),
-                "weather": resp_w.json()
-            }
+            return {"air_quality": resp_aq.json(), "weather": resp_w.json()}
 
     async def get_aqi_data(
-        self,
-        lat: float,
-        lon: float,
-        city: Optional[str] = None,
-        force_refresh: bool = False
+        self, lat: float, lon: float, city: str | None = None, force_refresh: bool = False
     ) -> AqiResponse:
         """
         Main entry: returns current AQI, forecast, cleanest windows, and inversion hints.
@@ -248,7 +250,7 @@ class AqiService:
                 "no2": float(aq_cur.get("nitrogen_dioxide", 0.0) or 0.0),
                 "so2": float(aq_cur.get("sulphur_dioxide", 0.0) or 0.0),
                 "co": co_mg_m3,
-                "o3": float(aq_cur.get("ozone", 0.0) or 0.0)
+                "o3": float(aq_cur.get("ozone", 0.0) or 0.0),
             }
 
             overall_aqi, category, dominant, _ = self.compute_overall_aqi(pollutants_map)
@@ -271,7 +273,7 @@ class AqiService:
             temp_series = w_hourly.get("temperature_2m", [])
             wind_series = w_hourly.get("wind_speed_10m", [])
 
-            hourly_points: List[HourlyForecastPoint] = []
+            hourly_points: list[HourlyForecastPoint] = []
             for idx, t in enumerate(times[:48]):
                 p25 = float(pm25_series[idx] or 0.0) if idx < len(pm25_series) else 0.0
                 p10 = float(pm10_series[idx] or 0.0) if idx < len(pm10_series) else 0.0
@@ -280,16 +282,18 @@ class AqiService:
                 b_val = float(blh_list[idx] or 0.0) if idx < len(blh_list) else None
 
                 h_aqi, h_cat, _, _ = self.compute_overall_aqi({"pm25": p25, "pm10": p10})
-                hourly_points.append(HourlyForecastPoint(
-                    time=t,
-                    pm25=p25,
-                    pm10=p10,
-                    aqi=h_aqi,
-                    category=h_cat,
-                    temperature=t_val,
-                    wind_speed=w_val,
-                    boundary_layer_height=b_val
-                ))
+                hourly_points.append(
+                    HourlyForecastPoint(
+                        time=t,
+                        pm25=p25,
+                        pm10=p10,
+                        aqi=h_aqi,
+                        category=h_cat,
+                        temperature=t_val,
+                        wind_speed=w_val,
+                        boundary_layer_height=b_val,
+                    )
+                )
 
             clean_windows = self.detect_cleanest_windows(hourly_points)
 
@@ -306,13 +310,13 @@ class AqiService:
                     humidity=humidity,
                     wind_speed=wind_speed,
                     boundary_layer_height=current_blh,
-                    inversion_hint=inversion_hint
+                    inversion_hint=inversion_hint,
                 ),
                 clean_windows=clean_windows,
                 hourly_forecast=hourly_points,
                 is_stale=False,
                 cache_age_minutes=0.0,
-                fetched_at=datetime.utcnow().isoformat()
+                fetched_at=datetime.utcnow().isoformat(),
             )
 
             # Store in cache
@@ -327,4 +331,6 @@ class AqiService:
                 stale_payload["is_stale"] = True
                 stale_payload["cache_age_minutes"] = age_minutes
                 return AqiResponse(**stale_payload)
-            raise RuntimeError(f"Failed to fetch air quality data and no cached data is available: {e}")
+            raise RuntimeError(
+                f"Failed to fetch air quality data and no cached data is available: {e}"
+            ) from e

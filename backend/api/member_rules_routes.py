@@ -1,11 +1,15 @@
 """Member rules API routes."""
-from typing import Dict, Any
+
+from typing import Any
+
 from fastapi import APIRouter
+
 from backend.models.profile import get_member_rules
 
 router = APIRouter(prefix="/api/member-rules", tags=["Member Rules"])
 
-@router.get("", response_model=Dict[str, Any])
+
+@router.get("", response_model=dict[str, Any])
 async def get_member_rules_endpoint():
     """
     Retrieve canonical age bands and allowed conditions matrix.

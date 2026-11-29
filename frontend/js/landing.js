@@ -1,3 +1,5 @@
+'use strict';
+
 /**
  * PraanVayu Landing Page Controller
  * Fetches live environmental data and manages interactive controls

@@ -1,20 +1,22 @@
 """Comprehensive tests for member rules, validation matrix, age bands, and migrations."""
+
 import pytest
-from pydantic import ValidationError
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
 from backend.models.profile import (
     AgeBand,
     Condition,
     HouseholdMember,
     ProfileCreate,
-    get_member_rules
 )
 from backend.services.risk_engine import RiskEngine
-from storage.profile_repo import ProfileRepository, migrate_member_data
-from storage.database import init_db
 from main.main import app
+from storage.database import init_db
+from storage.profile_repo import ProfileRepository, migrate_member_data
 
 client = TestClient(app)
+
 
 # 1. API endpoint GET /api/member-rules
 def test_get_member_rules_endpoint():
@@ -28,47 +30,80 @@ def test_get_member_rules_endpoint():
     assert band_ids == ["child", "teen", "adult", "elder"]
     assert data["conditions"]["pregnancy"] == "Pregnancy"
 
+
 # 2. Every valid combination is accepted
-@pytest.mark.parametrize("band,conditions,under_5", [
-    (AgeBand.CHILD, [], False),
-    (AgeBand.CHILD, [Condition.ASTHMA], True),
-    (AgeBand.CHILD, [Condition.HEART_CONDITION], False),
-    (AgeBand.CHILD, [Condition.ASTHMA, Condition.HEART_CONDITION], True),
-    (AgeBand.TEEN, [], False),
-    (AgeBand.TEEN, [Condition.ASTHMA], False),
-    (AgeBand.TEEN, [Condition.HEART_CONDITION], False),
-    (AgeBand.ADULT, [], False),
-    (AgeBand.ADULT, [Condition.ASTHMA, Condition.COPD, Condition.HEART_CONDITION, Condition.PREGNANCY, Condition.OUTDOOR_WORKER], False),
-    (AgeBand.ELDER, [], False),
-    (AgeBand.ELDER, [Condition.ASTHMA, Condition.COPD, Condition.HEART_CONDITION, Condition.OUTDOOR_WORKER], False),
-])
+@pytest.mark.parametrize(
+    "band,conditions,under_5",
+    [
+        (AgeBand.CHILD, [], False),
+        (AgeBand.CHILD, [Condition.ASTHMA], True),
+        (AgeBand.CHILD, [Condition.HEART_CONDITION], False),
+        (AgeBand.CHILD, [Condition.ASTHMA, Condition.HEART_CONDITION], True),
+        (AgeBand.TEEN, [], False),
+        (AgeBand.TEEN, [Condition.ASTHMA], False),
+        (AgeBand.TEEN, [Condition.HEART_CONDITION], False),
+        (AgeBand.ADULT, [], False),
+        (
+            AgeBand.ADULT,
+            [
+                Condition.ASTHMA,
+                Condition.COPD,
+                Condition.HEART_CONDITION,
+                Condition.PREGNANCY,
+                Condition.OUTDOOR_WORKER,
+            ],
+            False,
+        ),
+        (AgeBand.ELDER, [], False),
+        (
+            AgeBand.ELDER,
+            [Condition.ASTHMA, Condition.COPD, Condition.HEART_CONDITION, Condition.OUTDOOR_WORKER],
+            False,
+        ),
+    ],
+)
 def test_valid_member_combinations(band, conditions, under_5):
     member = HouseholdMember(age_band=band, conditions=conditions, under_5=under_5)
     assert member.age_band == band
     assert member.under_5 == under_5
     assert len(member.conditions) == len(conditions)
 
+
 # 3. Invalid combinations are rejected with ValidationError / 422
-@pytest.mark.parametrize("band,conditions,under_5,expected_msg", [
-    # Pregnancy forbidden for child, teen, elder
-    (AgeBand.CHILD, [Condition.PREGNANCY], False, "Pregnancy is only valid for adult members"),
-    (AgeBand.TEEN, [Condition.PREGNANCY], False, "Pregnancy is only valid for adult members"),
-    (AgeBand.ELDER, [Condition.PREGNANCY], False, "Pregnancy is only valid for adult members"),
-    # COPD forbidden for child, teen
-    (AgeBand.CHILD, [Condition.COPD], False, "COPD is not valid for child members"),
-    (AgeBand.TEEN, [Condition.COPD], False, "COPD is not valid for teen members"),
-    # Outdoor worker forbidden for child, teen
-    (AgeBand.CHILD, [Condition.OUTDOOR_WORKER], False, "Outdoor worker is not valid for child members"),
-    (AgeBand.TEEN, [Condition.OUTDOOR_WORKER], False, "Outdoor worker is not valid for teen members"),
-    # under_5 forbidden on teen, adult, elder
-    (AgeBand.TEEN, [], True, "under_5) is only valid for child members, not teen"),
-    (AgeBand.ADULT, [], True, "under_5) is only valid for child members, not adult"),
-    (AgeBand.ELDER, [], True, "under_5) is only valid for child members, not elder"),
-])
+@pytest.mark.parametrize(
+    "band,conditions,under_5,expected_msg",
+    [
+        # Pregnancy forbidden for child, teen, elder
+        (AgeBand.CHILD, [Condition.PREGNANCY], False, "Pregnancy is only valid for adult members"),
+        (AgeBand.TEEN, [Condition.PREGNANCY], False, "Pregnancy is only valid for adult members"),
+        (AgeBand.ELDER, [Condition.PREGNANCY], False, "Pregnancy is only valid for adult members"),
+        # COPD forbidden for child, teen
+        (AgeBand.CHILD, [Condition.COPD], False, "COPD is not valid for child members"),
+        (AgeBand.TEEN, [Condition.COPD], False, "COPD is not valid for teen members"),
+        # Outdoor worker forbidden for child, teen
+        (
+            AgeBand.CHILD,
+            [Condition.OUTDOOR_WORKER],
+            False,
+            "Outdoor worker is not valid for child members",
+        ),
+        (
+            AgeBand.TEEN,
+            [Condition.OUTDOOR_WORKER],
+            False,
+            "Outdoor worker is not valid for teen members",
+        ),
+        # under_5 forbidden on teen, adult, elder
+        (AgeBand.TEEN, [], True, "under_5) is only valid for child members, not teen"),
+        (AgeBand.ADULT, [], True, "under_5) is only valid for child members, not adult"),
+        (AgeBand.ELDER, [], True, "under_5) is only valid for child members, not elder"),
+    ],
+)
 def test_invalid_member_combinations_rejected(band, conditions, under_5, expected_msg):
     with pytest.raises(ValidationError) as exc:
         HouseholdMember(age_band=band, conditions=conditions, under_5=under_5)
     assert expected_msg in str(exc.value)
+
 
 # 4. API rejects invalid combinations with HTTP 422
 def test_api_rejects_invalid_combination_422():
@@ -77,9 +112,7 @@ def test_api_rejects_invalid_combination_422():
         "city": "Delhi",
         "lat": 28.61,
         "lon": 77.21,
-        "members": [
-            {"age_band": "child", "conditions": ["pregnancy"]}
-        ]
+        "members": [{"age_band": "child", "conditions": ["pregnancy"]}],
     }
     res = client.post("/api/profile", json=payload)
     assert res.status_code == 422
@@ -90,13 +123,12 @@ def test_api_rejects_invalid_combination_422():
         "city": "Delhi",
         "lat": 28.61,
         "lon": 77.21,
-        "members": [
-            {"age_band": "elder", "conditions": [], "under_5": True}
-        ]
+        "members": [{"age_band": "elder", "conditions": [], "under_5": True}],
     }
     res_u5 = client.post("/api/profile", json=payload_under5)
     assert res_u5.status_code == 422
     assert "under_5) is only valid for child members" in res_u5.text
+
 
 # 5. Empty household and >12 members rejected
 def test_household_size_limits():
@@ -105,24 +137,28 @@ def test_household_size_limits():
         ProfileCreate(city="Delhi", lat=28.61, lon=77.21, members=[])
 
     # API returns 422 on empty members list
-    res_empty = client.post("/api/profile", json={"city": "Delhi", "lat": 28.61, "lon": 77.21, "members": []})
+    res_empty = client.post(
+        "/api/profile", json={"city": "Delhi", "lat": 28.61, "lon": 77.21, "members": []}
+    )
     assert res_empty.status_code == 422
 
     # Household with 13 members (> 12)
-    thirteen_members = [
-        HouseholdMember(age_band=AgeBand.ADULT, conditions=[]) for _ in range(13)
-    ]
+    thirteen_members = [HouseholdMember(age_band=AgeBand.ADULT, conditions=[]) for _ in range(13)]
     with pytest.raises(ValidationError):
         ProfileCreate(city="Delhi", lat=28.61, lon=77.21, members=thirteen_members)
 
     # API returns 422 on > 12 members
-    res_13 = client.post("/api/profile", json={
-        "city": "Delhi",
-        "lat": 28.61,
-        "lon": 77.21,
-        "members": [{"age_band": "adult", "conditions": []} for _ in range(13)]
-    })
+    res_13 = client.post(
+        "/api/profile",
+        json={
+            "city": "Delhi",
+            "lat": 28.61,
+            "lon": 77.21,
+            "members": [{"age_band": "adult", "conditions": []} for _ in range(13)],
+        },
+    )
     assert res_13.status_code == 422
+
 
 # 6. Risk engine results for each band, including child with and without under_5
 def test_risk_engine_new_bands():
@@ -140,7 +176,9 @@ def test_risk_engine_new_bands():
     assert "Young Child (<5 yrs)" in risk_u5.vulnerability_tags
 
     # Child WITH under_5 AND asthma -> +2 vulnerability -> Moderate + 2 = Very Poor
-    child_u5_asthma = HouseholdMember(age_band=AgeBand.CHILD, conditions=[Condition.ASTHMA], under_5=True)
+    child_u5_asthma = HouseholdMember(
+        age_band=AgeBand.CHILD, conditions=[Condition.ASTHMA], under_5=True
+    )
     risk_u5_a = re.evaluate_member_risk(child_u5_asthma, "Moderate")
     assert risk_u5_a.risk_level == "Very Poor"
 
@@ -175,17 +213,19 @@ def test_risk_engine_new_bands():
     risk_ec = re.evaluate_member_risk(elder_copd, "Moderate")
     assert risk_ec.risk_level == "Very Poor"
 
+
 # 7. Migration of old-format profiles
 def test_profile_migration(tmp_path):
     db_file = str(tmp_path / "test_migration.db")
     init_db(db_file)
-    repo = ProfileRepository(db_file)
+    # Ensure repository initializes properly
+    _ = ProfileRepository(db_file)
 
     # Legacy raw profile representation
     raw_old_member = {
         "label": "Old Toddler",
         "age_band": "under_5",
-        "conditions": ["asthma", "pregnancy"] # 'pregnancy' was invalidly recorded in old format
+        "conditions": ["asthma", "pregnancy"],  # 'pregnancy' was invalidly recorded in old format
     }
     migrated = migrate_member_data(raw_old_member)
     assert migrated["age_band"] == "child"
@@ -193,11 +233,7 @@ def test_profile_migration(tmp_path):
     # 'pregnancy' dropped, 'asthma' retained
     assert migrated["conditions"] == ["asthma"]
 
-    raw_old_senior = {
-        "label": "Old Senior",
-        "age_band": "over_65",
-        "conditions": ["copd"]
-    }
+    raw_old_senior = {"label": "Old Senior", "age_band": "over_65", "conditions": ["copd"]}
     migrated_senior = migrate_member_data(raw_old_senior)
     assert migrated_senior["age_band"] == "elder"
     assert migrated_senior["under_5"] is False

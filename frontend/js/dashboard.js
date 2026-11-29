@@ -1,3 +1,5 @@
+'use strict';
+
 /**
  * PraanVayu Dashboard Controller
  * Wires city selection, live AQI readout, lifestyle options, and plan generation
