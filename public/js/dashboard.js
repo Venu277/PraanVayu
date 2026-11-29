@@ -185,14 +185,6 @@ function initLifestyleControls() {
       dashboardState.lifestyle.work_from_home = e.target.checked;
     });
   }
-
-  // Language
-  const langSelect = document.getElementById('plan-language');
-  if (langSelect) {
-    langSelect.addEventListener('change', (e) => {
-      dashboardState.lifestyle.language = e.target.value;
-    });
-  }
 }
 
 function setupSegmentedGroup(containerId, onSelect) {
