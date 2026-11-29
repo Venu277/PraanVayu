@@ -65,7 +65,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
         status_code=500,
         content={
-            "detail": "An internal server error occurred. Please try again later.",
+            "detail": f"Server error: {str(exc)}",
             "error_type": exc.__class__.__name__
         }
     )
