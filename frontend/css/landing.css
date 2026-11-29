@@ -233,33 +233,60 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
-  padding: 140px 24px 60px;
+  padding-top: clamp(96px, 13vh, 126px);
+  padding-bottom: 36px;
+  padding-left: 24px;
+  padding-right: 24px;
   overflow: hidden;
 }
 
+/* Atmospheric Ambient Dusk Aura Glow */
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1100px, 96vw);
+  height: 580px;
+  background: radial-gradient(
+    ellipse 65% 50% at 50% 24%,
+    rgba(139, 178, 142, 0.18) 0%,
+    rgba(139, 178, 142, 0.07) 35%,
+    rgba(224, 161, 90, 0.04) 55%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 1;
+  filter: blur(28px);
+}
+
 .hero-content {
-  max-width: 840px;
+  max-width: 860px;
   margin: 0 auto;
   position: relative;
   z-index: 2;
+  will-change: transform, opacity;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-badge {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .hero-title {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
+  letter-spacing: -0.03em;
 }
 
 .hero-subhead {
-  font-size: clamp(1.1rem, 2vw, var(--text-xl));
+  font-size: clamp(1.05rem, 1.8vw, var(--text-xl));
   color: var(--text-secondary);
-  max-width: 620px;
-  margin: 0 auto 36px;
-  line-height: 1.5;
+  max-width: 640px;
+  margin: 0 auto 30px;
+  line-height: 1.55;
 }
 
 .hero-actions {
@@ -271,7 +298,7 @@
 }
 
 .scroll-cue {
-  margin-top: 48px;
+  margin-top: 32px;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -297,16 +324,18 @@
   50% { transform: translateY(6px); }
 }
 
-/* Full-bleed Dusk Atmosphere Graphic */
+/* Full-bleed Dusk Atmosphere Graphic with feathered top edge */
 .hero-bg-wrapper {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 520px;
+  height: clamp(480px, 60vh, 660px);
   pointer-events: none;
   z-index: 1;
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 18%, black 40%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 18%, black 40%);
 }
 
 .hero-parallax-img {
@@ -814,33 +843,58 @@
 }
 
 /* --------------------------------------------------------------------------
-   10. Motion Reveal Utility Classes
+   10. Motion Reveal & Reverse Scroll Animation Utility Classes
    -------------------------------------------------------------------------- */
 .reveal {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.7s var(--ease-out-cubic), transform 0.7s var(--ease-out-cubic);
+  transform: translateY(28px);
+  will-change: transform, opacity;
+  transition: opacity 0.75s var(--ease-out-cubic), transform 0.75s var(--ease-out-cubic);
+}
+
+/* Reverse scroll direction awareness */
+html[data-scroll-dir="up"] .reveal:not(.is-revealed) {
+  transform: translateY(-24px);
+}
+
+html[data-scroll-dir="down"] .reveal:not(.is-revealed) {
+  transform: translateY(28px);
 }
 
 .reveal.is-revealed {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) !important;
 }
 
 .reveal-stagger > * {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s var(--ease-out-cubic), transform 0.6s var(--ease-out-cubic);
+  transform: translateY(22px);
+  will-change: transform, opacity;
+  transition: opacity 0.65s var(--ease-out-cubic), transform 0.65s var(--ease-out-cubic);
+}
+
+html[data-scroll-dir="up"] .reveal-stagger:not(.is-revealed) > * {
+  transform: translateY(-20px);
+}
+
+html[data-scroll-dir="down"] .reveal-stagger:not(.is-revealed) > * {
+  transform: translateY(22px);
 }
 
 .reveal-stagger.is-revealed > * {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) !important;
 }
 
 .reveal-stagger.is-revealed > *:nth-child(1) { transition-delay: 0.05s; }
-.reveal-stagger.is-revealed > *:nth-child(2) { transition-delay: 0.15s; }
-.reveal-stagger.is-revealed > *:nth-child(3) { transition-delay: 0.25s; }
-.reveal-stagger.is-revealed > *:nth-child(4) { transition-delay: 0.35s; }
-.reveal-stagger.is-revealed > *:nth-child(5) { transition-delay: 0.45s; }
-.reveal-stagger.is-revealed > *:nth-child(6) { transition-delay: 0.55s; }
+.reveal-stagger.is-revealed > *:nth-child(2) { transition-delay: 0.14s; }
+.reveal-stagger.is-revealed > *:nth-child(3) { transition-delay: 0.23s; }
+.reveal-stagger.is-revealed > *:nth-child(4) { transition-delay: 0.32s; }
+.reveal-stagger.is-revealed > *:nth-child(5) { transition-delay: 0.41s; }
+.reveal-stagger.is-revealed > *:nth-child(6) { transition-delay: 0.50s; }
+
+/* Dynamic reverse parallax on cards */
+.parallax-reverse {
+  will-change: transform;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
