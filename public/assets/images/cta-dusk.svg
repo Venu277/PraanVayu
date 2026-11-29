@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 450" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="ctaSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#070A0F"/>
+      <stop offset="50%" stop-color="#14111E"/>
+      <stop offset="85%" stop-color="#3A211A"/>
+      <stop offset="100%" stop-color="#E0A15A"/>
+    </linearGradient>
+
+    <radialGradient id="ctaAmberGlow" cx="50%" cy="90%" r="55%">
+      <stop offset="0%" stop-color="#E0A15A" stop-opacity="0.4"/>
+      <stop offset="45%" stop-color="#C26A20" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#0E131D" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="ctaOverlay" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0E131D" stop-opacity="0.2"/>
+      <stop offset="70%" stop-color="#0E131D" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#0E131D" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="450" fill="url(#ctaSky)"/>
+  <rect x="0" y="100" width="1200" height="350" fill="url(#ctaAmberGlow)"/>
+
+  <!-- Lone Figure & Ridge Silhouette -->
+  <path d="M0 340 Q 300 300, 600 320 T 1200 310 L 1200 450 L 0 450 Z" fill="#0A0D15" opacity="0.8"/>
+  
+  <!-- Hill with lone observer silhouette looking at hazy amber city skyline -->
+  <path d="M0 380 Q 250 350, 500 365 Q 600 370, 750 355 T 1200 370 L 1200 450 L 0 450 Z" fill="#06080D"/>
+  
+  <!-- Lone figure silhouette atop gentle hill -->
+  <circle cx="580" cy="350" r="5" fill="#040608"/>
+  <path d="M576 355 L584 355 L585 368 L575 368 Z" fill="#040608"/>
+
+  <!-- Distant hazy buildings in the amber glow -->
+  <g fill="#141824" opacity="0.5">
+    <rect x="780" y="270" width="30" height="80"/>
+    <rect x="820" y="240" width="45" height="110"/>
+    <rect x="880" y="280" width="35" height="70"/>
+    <rect x="930" y="255" width="40" height="95"/>
+  </g>
+
+  <!-- Overlay for text contrast -->
+  <rect width="1200" height="450" fill="url(#ctaOverlay)"/>
+</svg>

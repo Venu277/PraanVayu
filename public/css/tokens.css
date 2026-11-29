@@ -1,0 +1,101 @@
+/* ==========================================================================
+   PraanVayu Design Tokens
+   Dark Neumorphic System with Dusk Twilight Atmosphere & Amber Glow
+   ========================================================================== */
+
+:root {
+  /* Canvas & Surface Layers */
+  --bg-canvas: #080C12;
+  --bg-surface: #0E131D;
+  --bg-surface-raised: #121926;
+  --bg-surface-subtle: #0B1017;
+  --bg-surface-glass: rgba(14, 19, 29, 0.75);
+  --bg-overlay: rgba(8, 12, 18, 0.88);
+
+  /* Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-medium: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-focus: #E0A15A;
+
+  /* Typography Colors */
+  --text-primary: #FAF9F6;
+  --text-secondary: #99A0B0;
+  --text-muted: #6B7280;
+  --text-inverse: #080C12;
+
+  /* Accent - Warm Dusk Sunset Amber */
+  --accent-amber: #E0A15A;
+  --accent-amber-hover: #F2B36B;
+  --accent-amber-glow: rgba(224, 161, 90, 0.28);
+  --accent-amber-subtle: rgba(224, 161, 90, 0.12);
+  --accent-amber-border: rgba(224, 161, 90, 0.40);
+
+  /* Accent - Sage Green (Atmospheric Botanical Accent) */
+  --accent-sage: #9BB89A;
+  --accent-sage-hover: #AFD2AE;
+  --accent-sage-subtle: rgba(155, 184, 154, 0.14);
+  --accent-sage-border: rgba(155, 184, 154, 0.38);
+  --accent-sage-glow: rgba(155, 184, 154, 0.28);
+  --accent-sage-btn: 0 4px 20px rgba(155, 184, 154, 0.32);
+
+  /* CPCB AQI Semantic Color System */
+  --aqi-good: #10B981;
+  --aqi-good-bg: rgba(16, 185, 129, 0.12);
+  --aqi-satisfactory: #34D399;
+  --aqi-satisfactory-bg: rgba(52, 211, 153, 0.12);
+  --aqi-moderate: #F59E0B;
+  --aqi-moderate-bg: rgba(245, 158, 11, 0.12);
+  --aqi-poor: #F97316;
+  --aqi-poor-bg: rgba(249, 115, 22, 0.12);
+  --aqi-very-poor: #EF4444;
+  --aqi-very-poor-bg: rgba(239, 68, 68, 0.14);
+  --aqi-severe: #B91C1C;
+  --aqi-severe-bg: rgba(185, 28, 28, 0.18);
+
+  /* Dark Neumorphic Shadows (Precise light physics on dark surfaces) */
+  --shadow-raised: 10px 10px 24px #040609, -6px -6px 18px #151C2A;
+  --shadow-raised-sm: 6px 6px 16px #040609, -4px -4px 12px #151C2A;
+  --shadow-raised-hover: 12px 12px 28px #030406, -8px -8px 22px #182030;
+  --shadow-inset: inset 4px 4px 10px #040609, inset -3px -3px 8px #151C2A;
+  --shadow-inset-sm: inset 2px 2px 6px #040609, inset -2px -2px 5px #151C2A;
+  --shadow-amber-glow: 0 0 32px rgba(224, 161, 90, 0.22);
+  --shadow-amber-btn: 0 4px 20px rgba(224, 161, 90, 0.35);
+
+  /* Border Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-pill: 9999px;
+
+  /* Typography Scale */
+  --font-sans: 'Onest', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, "Times New Roman", serif;
+
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-base: 1rem;      /* 16px */
+  --text-lg: 1.125rem;    /* 18px */
+  --text-xl: 1.25rem;     /* 20px */
+  --text-2xl: 1.5rem;     /* 24px */
+  --text-3xl: 1.75rem;    /* 28px */
+  --text-4xl: 2.25rem;    /* 36px */
+  --text-5xl: 3rem;       /* 48px */
+  --text-6xl: 3.75rem;    /* 60px */
+
+  /* Transitions & Animation Easing */
+  --ease-out-cubic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 150ms var(--ease-out-cubic);
+  --transition-normal: 250ms var(--ease-out-cubic);
+  --transition-slow: 500ms var(--ease-out-cubic);
+  --transition-spring: 400ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+  /* Container Widths */
+  --container-max: 1120px;
+  --container-wide: 1200px;
+  --container-dashboard: 780px;
+}
