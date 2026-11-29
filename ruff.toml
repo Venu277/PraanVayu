@@ -1,4 +1,3 @@
-[tool.ruff]
 line-length = 100
 target-version = "py311"
 exclude = [
@@ -10,7 +9,7 @@ exclude = [
     "storage/db",
 ]
 
-[tool.ruff.lint]
+[lint]
 select = [
     "E",     # pycodestyle errors
     "W",     # pycodestyle warnings
@@ -27,11 +26,5 @@ ignore = [
     "SIM108", # use ternary operator
 ]
 
-[tool.ruff.lint.isort]
+[lint.isort]
 known-first-party = ["backend", "main", "storage", "tests", "api"]
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
-testpaths = ["tests"]
-pythonpath = ["."]
